@@ -42,6 +42,7 @@ label b{color:var(--red)}
 input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input[type=text],textarea{text-transform:uppercase}
 textarea{min-height:96px;resize:vertical;line-height:1.4}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{font:13px Inter,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);cursor:pointer}.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .bad{border-color:var(--red);box-shadow:0 0 0 2px rgba(232,65,43,.25)}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
@@ -143,8 +144,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <section class="card">
     <h2>Personal y materiales</h2>
     <div class="g">
-      <div><label for="trab">Trabajadores</label><textarea id="trab" placeholder="Uno por línea"></textarea></div>
-      <div><label for="sup">Supervisor / capataz</label><input type="text" id="sup" list="l_sup"></div>
+      <div><label for="trab">Trabajadores</label><textarea id="trab" placeholder="Uno por línea"></textarea><div id="trabChips" class="chips"></div></div>
+      <div><label for="sup">Supervisor / capataz</label><input type="text" id="sup" list="l_sup"><div id="supChips" class="chips"></div></div>
       <div class="full"><label>Materiales / insumos / repuestos usados</label><div id="reps"></div><button class="btn" id="addRep" type="button">+ Agregar material</button><p class="hint" style="margin:6px 0 0">Uno por uno: material, unidad y cantidad (el N° de parte es opcional). Sirve para el análisis de consumo y costo.</p></div>
       <div class="full"><label for="obs">Observaciones</label><textarea id="obs"></textarea></div>
       <div><label for="eqest">Estado de equipo</label><select id="eqest"><option>OPERATIVO</option><option>INOPERATIVO</option><option>OPERATIVO CON RESTRICCIONES</option></select></div>
@@ -417,7 +418,7 @@ function otPage(doc,v,s1,s2){
   row('ESTADO DE EQUIPO',v.eqest);
   band('FIRMA DE RESPONSABLES');
   h=756-y;const half=W/2;
-  [[s1,String(fl[0]).toUpperCase(),v.trab.split('\n')[0]||''],[s2,String(fl[1]).toUpperCase(),v.sup]].forEach(([s,lab,nm],i)=>{
+  [[s1,String(fl[0]).toUpperCase(),(v.trab.split('\n')[0]||'').split(' – ')[0]],[s2,String(fl[1]).toUpperCase(),String(v.sup||'').split(' – ')[0]]].forEach(([s,lab,nm],i)=>{
     const bx=X0+i*half,lineY=y+h-20;
     if(s){let sh=h-30,sw=sh*s.r;if(sw>half-40){sw=half-40;sh=sw/s.r}doc.addImage(s.d,'PNG',bx+(half-sw)/2,lineY-sh,sw,sh)}
     doc.setLineWidth(0.4);doc.line(bx+30,lineY,bx+half-30,lineY);
@@ -505,6 +506,12 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&!$('equipo').value){$('equipo').value=r[0];saveDraft()}});
+function supChips(){const box=$('supChips');if(!box)return;box.innerHTML='';(CFG.supervisores||[]).forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=U(n);b.className=U($('sup').value)===U(n)?'on':'';b.onclick=()=>{$('sup').value=U($('sup').value)===U(n)?'':U(n);supChips();saveDraft()};box.appendChild(b)})}
+$('sup').addEventListener('input',()=>setTimeout(supChips,0));setTimeout(supChips,300);$('nueva').addEventListener('click',()=>setTimeout(supChips,100));
+function trabChips(){const box=$('trabChips');if(!box)return;const L=()=>$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean);
+  box.innerHTML='';(CFG.tecnicos||[]).forEach(t=>{const line=U(t[0])+(t[1]?' – '+U(t[1]):''),b=document.createElement('button');b.type='button';b.textContent=line;b.className=L().some(x=>x.split(' – ')[0]===U(t[0]))?'on':'';
+    b.onclick=()=>{let l=L();if(l.some(x=>x.split(' – ')[0]===U(t[0])))l=l.filter(x=>x.split(' – ')[0]!==U(t[0]));else l.push(line);$('trab').value=l.join('\n');trabChips();saveDraft()};box.appendChild(b)})}
+$('trab').addEventListener('input',()=>setTimeout(trabChips,0));$('nueva').addEventListener('click',()=>setTimeout(trabChips,100));$('cod').addEventListener('change',()=>setTimeout(trabChips,50));setTimeout(trabChips,300);
 $('cod').addEventListener('change',()=>{const t=(CFG.tecnicos||[]).find(x=>U(x[1])===U($('cod').value));if(t&&!$('trab').value.includes(t[0])){$('trab').value=($('trab').value.trim()?$('trab').value.trim()+'\n':'')+t[0];saveDraft()}});
 async function syncMaster(){if(BK==='demo'||!SHEET_URL||!navigator.onLine)return;const hoy=today();if(store.get('ot_master_dia')===hoy)return;
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'master'})});const j=await r.json();
