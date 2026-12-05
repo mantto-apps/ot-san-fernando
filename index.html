@@ -42,6 +42,7 @@ label b{color:var(--red)}
 input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 input[type=text],textarea{text-transform:uppercase}
 textarea{min-height:96px;resize:vertical;line-height:1.4}
+.tsel{display:flex;gap:6px;margin-top:6px}.tsel select,#supSel{flex:1;font-size:14px;min-width:0}.tsel button{min-width:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{font:13px Inter,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);cursor:pointer}.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 .bad{border-color:var(--red);box-shadow:0 0 0 2px rgba(232,65,43,.25)}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
@@ -101,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.1</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.2</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -144,8 +145,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <section class="card">
     <h2>Personal y materiales</h2>
     <div class="g">
-      <div><label for="trab">Trabajadores</label><textarea id="trab" placeholder="Uno por línea" hidden></textarea><div id="trabChips" class="chips"></div><small style="color:var(--mut)">Toca para marcar o quitar. Puedes marcar varios.</small></div>
-      <div><label for="sup">Supervisor / capataz</label><input type="text" id="sup" list="l_sup"><div id="supChips" class="chips"></div></div>
+      <div><label for="trab">Trabajadores</label><textarea id="trab" placeholder="Uno por línea" hidden></textarea><div id="trabSel"></div><button class="btn" type="button" id="trabAdd" style="margin-top:8px">+ Agregar trabajador</button></div>
+      <div><label for="sup">Supervisor / capataz</label><input type="text" id="sup" list="l_sup" hidden><select id="supSel"></select></div>
       <div class="full"><label>Materiales / insumos / repuestos usados</label><div id="reps"></div><button class="btn" id="addRep" type="button">+ Agregar material</button><p class="hint" style="margin:6px 0 0">Uno por uno: material, unidad y cantidad (el N° de parte es opcional). Sirve para el análisis de consumo y costo.</p></div>
       <div class="full"><label for="obs">Observaciones</label><textarea id="obs"></textarea></div>
       <div><label for="eqest">Estado de equipo</label><select id="eqest"><option>OPERATIVO</option><option>INOPERATIVO</option><option>OPERATIVO CON RESTRICCIONES</option></select></div>
@@ -506,16 +507,24 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&!$('equipo').value){$('equipo').value=r[0];saveDraft()}});
-function supChips(){const box=$('supChips');if(!box)return;box.innerHTML='';(CFG.supervisores||[]).forEach(n=>{const b=document.createElement('button');b.type='button';b.textContent=U(n);b.className=U($('sup').value)===U(n)?'on':'';b.onclick=()=>{$('sup').value=U($('sup').value)===U(n)?'':U(n);supChips();saveDraft()};box.appendChild(b)})}
-$('sup').addEventListener('input',()=>setTimeout(supChips,0));setTimeout(supChips,300);$('nueva').addEventListener('click',()=>setTimeout(supChips,100));
-function trabChips(){const box=$('trabChips');if(!box)return;const L=()=>$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean),nm=x=>x.split(' – ')[0];
-  const T=(CFG.tecnicos||[]).map(t=>U(t[0])+(t[1]?' – '+U(t[1]):'')),extra=L().filter(x=>!T.some(t=>nm(t)===nm(x)));
-  const set=l=>{$('trab').value=l.join('\n');trabChips();saveDraft()};box.innerHTML='';
-  T.concat(extra).forEach(line=>{const b=document.createElement('button');b.type='button';const on=L().some(x=>nm(x)===nm(line));b.className=on?'on':'';b.textContent=(extra.includes(line)?'✕ ':'')+line;
-    b.onclick=()=>{let l=L();if(l.some(x=>nm(x)===nm(line)))l=l.filter(x=>nm(x)!==nm(line));else l.push(line);set(l)};box.appendChild(b)});
-  const o=document.createElement('button');o.type='button';o.textContent='+ Otro';o.onclick=()=>{const n=U((prompt('Nombre y cargo del trabajador (ej. JUAN PEREZ – AYUDANTE)')||'').trim());if(n)set(L().concat(n.replace(/\s+-\s+/,' – ')))};box.appendChild(o)}
-$('trab').addEventListener('input',()=>setTimeout(trabChips,0));$('nueva').addEventListener('click',()=>setTimeout(trabChips,100));$('cod').addEventListener('change',()=>setTimeout(trabChips,50));setTimeout(trabChips,300);
-$('cod').addEventListener('change',()=>{const t=(CFG.tecnicos||[]).find(x=>U(x[1])===U($('cod').value));if(t&&!$('trab').value.includes(t[0])){$('trab').value=($('trab').value.trim()?$('trab').value.trim()+'\n':'')+t[0];saveDraft()}});
+const NM=x=>U(x).split(' – ')[0];
+function supRender(){const sel=$('supSel');if(!sel)return;const cur=U($('sup').value),L=(CFG.supervisores||[]).map(U);if(cur&&!L.includes(cur))L.push(cur);
+  sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
+$('supSel').addEventListener('change',()=>{$('sup').value=$('supSel').value;$('sup').classList.remove('bad');saveDraft();upd()});
+let TR=null;const TOPT=()=>(CFG.tecnicos||[]).map(t=>U(t[0])+(t[1]?' – '+U(t[1]):''));
+function trabSync(){$('trab').value=TR.filter(Boolean).join('\n');saveDraft();upd()}
+function trabRender(reset){if(reset||!TR){TR=$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean);if(!TR.length)TR=['']}
+  const box=$('trabSel');box.innerHTML='';const O=TOPT();
+  TR.forEach((v,i)=>{const row=document.createElement('div');row.className='tsel';const sel=document.createElement('select');
+    const opts=O.slice();if(v&&!opts.includes(v))opts.push(v);
+    sel.innerHTML='<option value="">— Seleccionar trabajador —</option>'+opts.filter(o=>o===v||!TR.some((x,j)=>j!==i&&NM(x)===NM(o))).map(o=>'<option'+(o===v?' selected':'')+' value="'+esc(o)+'">'+esc(o)+'</option>').join('');
+    sel.onchange=()=>{TR[i]=sel.value;trabSync();trabRender()};row.appendChild(sel);
+    if(TR.length>1){const x=document.createElement('button');x.type='button';x.className='btn';x.textContent='✕';x.onclick=()=>{TR.splice(i,1);trabSync();trabRender()};row.appendChild(x)}
+    box.appendChild(row)})}
+$('trabAdd').onclick=()=>{TR.push('');trabRender()};
+$('nueva').addEventListener('click',()=>setTimeout(()=>{trabRender(true);supRender()},150));
+setTimeout(()=>{trabRender(true);supRender()},300);if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(()=>{trabRender(true);supRender()},150));
+$('cod').addEventListener('change',()=>{const t=(CFG.tecnicos||[]).find(x=>U(x[1])===U($('cod').value));if(t&&!$('trab').value.includes(t[0])){$('trab').value=($('trab').value.trim()?$('trab').value.trim()+'\n':'')+U(t[0])+(t[1]?' – '+U(t[1]):'');saveDraft();trabRender(true)}});
 async function syncMaster(){if(BK==='demo'||!SHEET_URL||!navigator.onLine)return;const hoy=today();if(store.get('ot_master_dia')===hoy)return;
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'master'})});const j=await r.json();
     if(j&&j.ok&&Array.isArray(j.rows)&&j.rows.length){const K=[['EQUIPO'],['CODIGO','N° BIEN','N° DE BIEN','BIEN','CÓDIGO'],['PLACA'],['SERIE','N° SERIE'],['MARCA'],['MODELO']];
