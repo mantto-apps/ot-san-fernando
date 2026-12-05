@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orden de Trabajo</title>
+<meta name="theme-color" content="#1f6f8b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="config.js"></script>
+<style>
+/* VOICE: formulario de campo para el mecánico, directo
+   IDEA: la hoja de OT de Excel convertida en pasos en el celular
+   PICTURE: el propio formulario y la grilla de fotos
+   COLOUR and TYPE: gris petróleo y rojo Bechtel; Barlow Condensed + Inter
+   LAYOUT: una columna de tarjetas, barra fija con Generar PDF */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f6,#0f1518);--card:light-dark(#fff,#182126);--ink:light-dark(#18242a,#e8eef0);--mut:light-dark(#5b6b72,#93a4ab);--line:light-dark(#d7dfe2,#2a363c);--teal:#4b6f7f;--hd:light-dark(#4b6f7f,#8fb3c3);--red:#e8412b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--teal);color:#fff;padding:16px max(5vw,16px) 20px;border-bottom:5px solid var(--red)}
+.top h1{font:700 clamp(30px,6vw,44px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+.top p{margin:4px 0 0;opacity:.85;font-size:15px}
+.brand{display:flex;gap:10px;margin-bottom:12px;align-items:center}
+.brand img{height:34px;background:#fff;border-radius:6px;padding:3px 6px}
+.tabs{position:sticky;top:0;z-index:6;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:transparent;padding:13px 8px;font:600 15px Inter,system-ui,sans-serif;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal)}
+#vKpi{display:none}#vKpi iframe{display:block;width:100%;border:0;height:calc(100vh - 52px)}
+body.kpi main,body.kpi .bar{display:none}body.kpi #vKpi{display:block}
+.brand button{margin-left:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+main{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 150px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h2{font:600 21px/1.2 "Barlow Condensed",sans-serif;margin:0 0 12px;color:var(--hd)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+label b{color:var(--red)}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=text],textarea{text-transform:uppercase}
+textarea{min-height:96px;resize:vertical;line-height:1.4}
+.bad{border-color:var(--red);box-shadow:0 0 0 2px rgba(232,65,43,.25)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0 0}
+.fname{margin-top:12px;font-size:14px;color:var(--mut)}.fname b{color:var(--ink);overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.pick{position:relative;overflow:hidden;display:inline-flex;align-items:center;margin:0;font-size:16px;color:var(--ink)}
+.fi{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0;padding:0;min-height:0}
+.count{margin-left:auto;font:700 22px "Barlow Condensed",sans-serif}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--teal);color:#fff}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.sig canvas{display:block;width:100%;height:150px;background:#fff;border:1px dashed #9aa9af;border-radius:8px;touch-action:none}
+.sig .row{margin-top:6px;justify-content:space-between}
+.sig small{color:var(--mut);font-size:13px}
+.page{margin-top:14px}
+.page h3{font:600 15px Inter,sans-serif;color:var(--mut);margin:0 0 8px}
+.sheet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:light-dark(#fff,#0b1013);border:1px solid var(--line);border-radius:8px;padding:10px}
+@media(min-width:700px){.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
+.ph{position:relative;aspect-ratio:235/228;border-radius:4px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.fit .ph img{object-fit:contain;background:#fff}
+.ph .n{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;font-weight:600;padding:1px 7px;border-radius:10px}
+.ph .tools{position:absolute;bottom:4px;right:4px;display:flex;gap:4px}
+.ph .tools button{width:36px;height:36px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}
+.empty{position:relative;display:block;margin-top:14px;border:2px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;color:var(--mut);cursor:pointer;user-select:none;-webkit-user-select:none}
+.empty b{display:block;font:700 22px "Barlow Condensed",sans-serif;color:var(--ink)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar .in{max-width:860px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .btn.pri{flex:1 1 200px;font-size:18px;min-height:52px}
+.prog{flex:1 1 100%;height:6px;background:var(--line);border-radius:3px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.msg{font-size:14px;color:var(--mut);flex:1 1 100%}
+.msg.err{color:var(--red)}
+.ctrl{border-left:4px solid var(--teal)}
+.rep{display:grid;grid-template-columns:minmax(0,2fr) 90px 90px minmax(0,1fr) 44px;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px;margin-bottom:10px;position:relative}
+.rep .w{grid-column:span 2}
+.rep .x{width:44px;padding:0;justify-self:end;align-self:end}
+@media(max-width:520px){.rep{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.rep .d{grid-column:1/-1}.rep .p{grid-column:1/3}}
+.blb{display:flex;gap:10px;align-items:center;justify-content:space-between;background:light-dark(#fff7e0,#33290f);border:1px solid light-dark(#f0d98a,#5c4a14);border-radius:10px;padding:10px 12px;margin:0 0 14px}
+.blb[hidden]{display:none}
+.bli{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;cursor:pointer;background:var(--card)}
+.bli b{display:block}.bli small{color:var(--mut)}
+.sync{font-weight:600}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.on{display:flex}
+.dlg div{background:var(--card);border-radius:12px;padding:20px;max-width:380px}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
+  <h1>Orden de trabajo</h1>
+  <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.4</small></p>
+</header>
+<nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
+<main>
+  <section class="card">
+    <div class="blb" id="blb" hidden><span id="blbT"></span><button class="btn" type="button" id="blbB">Ver</button></div>
+    <div class="blb" id="blo" hidden style="background:light-dark(#e7f4ee,#12301f);border-color:light-dark(#9fd3b5,#2c6a45)"><span id="bloT"></span><button class="btn" type="button" id="bloX">Quitar</button></div>
+    <h2>Datos de la OT</h2>
+    <div class="g">
+      <div class="full"><label for="trabajo">Trabajo realizado <b>*</b></label><input type="text" id="trabajo" list="l_trabajo" placeholder="ENGRASE GENERAL AL EQUIPO"></div>
+      <div><label for="ot">N° de OT</label><input type="text" id="ot" inputmode="numeric" placeholder="7920413"></div>
+      <div><label for="estado">Estado de OT</label><select id="estado"><option>Creada</option><option>En proceso</option><option>Completada</option><option>Cerrada</option></select></div>
+      <div><label for="equipo">Equipo</label><input type="text" id="equipo" list="l_equipo" placeholder="EXCAVADORA"></div>
+      <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" placeholder="CAR-003"></div>
+      <div><label for="tipo">Tipo de mantenimiento</label><select id="tipo"></select></div>
+      <div><label for="frente">Frente de trabajo</label><input type="text" id="frente" list="l_frente"></div>
+      <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="29413"></div>
+      <div><label for="unidad">Unidad</label><select id="unidad"><option>HR</option><option>KM</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Duración de la tarea</h2>
+    <div class="g">
+      <div><label for="fini">Fecha de inicio <b>*</b></label><input type="date" id="fini"></div>
+      <div><label for="hini">Hora inicial</label><input type="time" id="hini"></div>
+      <div><label for="ffin">Fecha de término</label><input type="date" id="ffin"></div>
+      <div><label for="hfin">Hora final</label><input type="time" id="hfin"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Falla y trabajo</h2>
+    <div class="g">
+      <div><label for="falla">Falla encontrada</label><textarea id="falla" placeholder="Dejar vacío si no aplica"></textarea></div>
+      <div><label for="causa">Causa de falla</label><textarea id="causa" placeholder="Dejar vacío si no aplica"></textarea></div>
+      <div class="full"><label for="desc">Descripción de la tarea realizada</label><textarea id="desc" style="min-height:140px" placeholder="LUBRICACIÓN DE PUNTOS DE ENGRASE...&#10;AJUSTE DE PERNOS...&#10;EQUIPO OPERATIVO."></textarea></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Personal y materiales</h2>
+    <div class="g">
+      <div><label for="trab">Trabajadores</label><textarea id="trab" placeholder="Uno por línea"></textarea></div>
+      <div><label for="sup">Supervisor / capataz</label><input type="text" id="sup" list="l_sup"></div>
+      <div class="full"><label>Materiales / insumos / repuestos usados</label><div id="reps"></div><button class="btn" id="addRep" type="button">+ Agregar material</button><p class="hint" style="margin:6px 0 0">Uno por uno: material, unidad y cantidad (el N° de parte es opcional). Sirve para el análisis de consumo y costo.</p></div>
+      <div class="full"><label for="obs">Observaciones</label><textarea id="obs"></textarea></div>
+      <div><label for="eqest">Estado de equipo</label><select id="eqest"><option>OPERATIVO</option><option>INOPERATIVO</option><option>OPERATIVO CON RESTRICCIONES</option></select></div>
+    </div>
+  </section>
+
+  <section class="card ctrl">
+    <h2>Control de mantenimiento</h2>
+    <p class="hint" style="margin:-6px 0 12px">Estos datos van solo a la base de datos (no salen en el PDF) y alimentan los KPIs: DM, MTTR, MTBF y backlog.</p>
+    <div class="g">
+      <div><label for="cod">Código del mecánico</label><input type="text" id="cod" list="l_cod"></div>
+      <div><label for="turno">Turno</label><select id="turno"><option>DIA</option><option>NOCHE</option></select></div>
+      <div><label for="prog">Tipo de evento</label><select id="prog"><option>PROGRAMADO</option><option>NO PROGRAMADO</option></select></div>
+      <div><label for="sist">Sistema</label><select id="sist"></select></div>
+      <div><label for="comp">Componente</label><input type="text" id="comp" list="l_comp" placeholder="Elige o escribe"></div>
+      <div><label for="modo">Modo de falla</label><select id="modo"></select></div>
+      <div><label for="ccat">Causa raíz</label><select id="ccat"></select></div>
+      <div><label for="pini">Inicio de parada del equipo</label><input type="datetime-local" id="pini"></div>
+      <div><label for="pfin">Equipo liberado</label><input type="datetime-local" id="pfin"></div>
+      <div><label for="hh">Horas hombre</label><input type="number" id="hh" inputmode="decimal" step="0.5" min="0"></div>
+      <div class="full"><p class="hint" id="calc" style="margin:0"></p></div>
+      <div><label for="blog">¿Genera backlog?</label><select id="blog"><option>NO</option><option>SI</option></select></div>
+      <div><label for="prio">Prioridad</label><select id="prio"><option>MEDIA</option><option>ALTA</option><option>BAJA</option></select></div>
+      <div id="pmBox" class="full" hidden><label for="pm">PM del programa que se está ejecutando</label><select id="pm"></select></div>
+      <div class="full" id="blogBox" hidden><label for="blhh">HH estimadas para atender el backlog</label><input type="number" id="blhh" inputmode="decimal" step="0.5" min="0" placeholder="Ej. 6" style="margin-bottom:10px"><label for="blogd">Descripción del backlog</label><textarea id="blogd" placeholder="TRABAJO PENDIENTE, REPUESTO POR LLEGAR, ETC."></textarea></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Firma de responsables</h2>
+    <div class="sigs">
+      <div class="sig"><canvas id="sg1" aria-label="Firma del trabajador"></canvas><div class="row"><small id="fl1">Trabajador</small><button class="btn" type="button" data-clr="sg1">Borrar</button></div></div>
+      <div class="sig"><canvas id="sg2" aria-label="Firma del supervisor"></canvas><div class="row"><small id="fl2">Supervisor / capataz</small><button class="btn" type="button" data-clr="sg2">Borrar</button></div></div>
+    </div>
+    <p class="hint">Firma con el dedo. Es opcional: si queda vacío, el recuadro sale en blanco para firmar a mano.</p>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2 style="margin:0">Reporte fotográfico</h2><span class="count" id="cnt">0 / 100</span></div>
+    <div class="row" style="margin-top:12px">
+      <label class="btn pick" id="add">+ Agregar fotos<input type="file" class="fi" accept="image/*" multiple></label>
+      <div class="seg" role="group" aria-label="Ajuste de foto">
+        <button class="btn" type="button" id="mCover" aria-pressed="true">Llenar marco</button>
+        <button class="btn" type="button" id="mFit" aria-pressed="false">Foto completa</button>
+      </div>
+      <button class="btn" id="clr" type="button">Borrar fotos</button>
+    </div>
+    <div id="grid"></div>
+    <div class="fname">Archivo: <b id="fn">—</b></div>
+  </section>
+</main>
+<section id="vKpi"><iframe id="kf" title="KPIs de mantenimiento"></iframe></section>
+<div class="bar"><div class="in">
+  <div class="prog" id="prog"><i></i></div>
+  <span class="msg" id="msg">Los datos se guardan solos en este celular mientras llenas.</span>
+  <button class="btn" id="share" type="button" hidden>Compartir</button><button class="btn" id="again" type="button" hidden>Descargar otra vez</button>
+  <button class="btn pri" id="gen" type="button">Generar PDF</button>
+</div></div>
+<div class="dlg" id="bdlg"><div style="max-height:80vh;overflow:auto"><h2 style="margin-top:0">Backlog pendiente</h2><p class="hint">Toca uno para crear su OT con los datos ya llenos. Al guardar esa OT, el backlog queda cerrado.</p><div id="bll"></div><div class="row"><button class="btn" id="bdNo" type="button">Cerrar</button></div></div></div>
+<div class="dlg" id="dlg"><div><p style="margin-top:0">¿Empezar una OT nueva? Se borran los datos, firmas y fotos actuales.</p><div class="row"><button class="btn" id="dNo" type="button">Cancelar</button><button class="btn pri" id="dSi" type="button">Sí, nueva OT</button></div></div></div>
+<datalist id="l_trabajo"></datalist><datalist id="l_equipo"></datalist><datalist id="l_bien"></datalist><datalist id="l_frente"></datalist><datalist id="l_sup"></datalist><datalist id="l_cod"></datalist><datalist id="l_comp"></datalist><datalist id="l_mat"></datalist><datalist id="l_trabs"></datalist>
+<script>
+
+{
+const MAX=100,PER=6;
+const $=id=>document.getElementById(id);
+const CFG=window.CFG||{},BK=(CFG.backend&&CFG.backend.tipo)||'demo',SHEET_URL=BK==='demo'?'':(CFG.backend.url||'');
+const EQ=()=>{try{const m=JSON.parse(store0('ot_master')||'null');if(Array.isArray(m)&&m.length)return m}catch(e){}return CFG.equipos||[]};
+function store0(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const F=['trabajo','ot','estado','equipo','bien','tipo','frente','horo','unidad','fini','hini','ffin','hfin','falla','causa','desc','trab','sup','obs','pm','blhh','eqest','cod','turno','prog','sist','comp','modo','ccat','pini','pfin','hh','blog','prio','blogd'];
+const HIST=['trabajo','equipo','bien','frente','sup','cod'];
+let photos=[],uid=0,mode='cover',busy=false,lastPdf=null,reps=[],otId='',origen=null;
+const newId=()=>'OT-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();
+let LOGO_B='',LOGO_B_R=1,LOGO_P='',LOGO_P_R=1;
+async function logoData(src){if(!src)return null;try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+  return{d:c.toDataURL('image/jpeg',0.92),r:im.naturalWidth/im.naturalHeight}}catch(e){return null}}
+(async()=>{const a=await logoData(CFG.logo),b=await logoData(CFG.logo2);if(a){LOGO_B=a.d;LOGO_B_R=a.r;$('lb').src=CFG.logo}else $('lb').hidden=true;if(b){LOGO_P=b.d;LOGO_P_R=b.r;$('lp').src=CFG.logo2;$('lp').hidden=false}})();
+document.documentElement.style.setProperty('--teal',CFG.color||'#1f6f8b');
+$('proy').textContent=[CFG.empresa,CFG.proyecto].filter(Boolean).join(' · ');
+const opt=(arr,first)=>(first?'<option value="">'+first+'</option>':'')+arr.map(x=>'<option>'+String(x).replace(/</g,'&lt;')+'</option>').join('');
+$('tipo').innerHTML=opt(CFG.tipos||['PREVENTIVO','CORRECTIVO']);
+$('sist').innerHTML=opt(Object.keys(CFG.sistemas||{}),'— Elegir —');
+$('modo').innerHTML=opt(CFG.modosFalla||[],'— Elegir —');$('ccat').innerHTML=opt(CFG.causasRaiz||[],'— Elegir —');
+const compList=()=>{$('l_comp').innerHTML=((CFG.sistemas||{})[$('sist').value]||[]).map(x=>'<option value="'+x+'">').join('')};
+$('sist').addEventListener('change',compList);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+// borrador
+function loadDraft(){let d={};try{d=JSON.parse(store.get('ot_draft')||'{}')}catch(e){}
+  for(const k of F)if(d[k]!=null)$(k).value=d[k];
+  reps=Array.isArray(d.reps)?d.reps.map(r=>({des:r.des||'',und:r.und||'UND',can:r.can||'',par:r.par||r.cod||''})):[];origen=d.origen||null;otId=d.id||newId();renderReps();ctrlUpd();
+  if(!$('fini').value)$('fini').value=today();if(!$('ffin').value)$('ffin').value=$('fini').value;}
+function saveDraft(){const d={id:otId,reps,origen};for(const k of F)d[k]=$(k).value;store.set('ot_draft',JSON.stringify(d))}
+function hist(){let h={};try{h=JSON.parse(store.get('ot_hist')||'{}')}catch(e){}return h}
+function fillLists(){const h=hist();if(typeof fillCfg==='function')setTimeout(fillCfg,0);for(const k of ['trabajo'])$('l_'+k).innerHTML=(h[k]||[]).map(v=>'<option value="'+v.replace(/"/g,'&quot;')+'">').join('')}
+function remember(){const h=hist();for(const k of HIST){const v=$(k).value.trim().toUpperCase();if(!v)continue;h[k]=[v,...(h[k]||[]).filter(x=>x!==v)].slice(0,30)}store.set('ot_hist',JSON.stringify(h));fillLists()}
+
+const U=s=>(s||'').trim().toUpperCase();
+const clean=s=>s.replace(/[\\/:*?"<>|]+/g,'-').trim();
+function fname(){const b=clean(U($('bien').value)),t=clean(U($('trabajo').value)).replace(/\s+/g,'_');return ([b,t].filter(Boolean).join('_')||'ORDEN_DE_TRABAJO')+'.pdf'}
+function upd(){
+  $('fn').textContent=fname();
+  $('cnt').textContent=photos.length+' / '+MAX;
+  $('gen').disabled=busy;$('clr').disabled=busy||!photos.length;
+  for(const f of document.querySelectorAll('.fi'))f.disabled=busy||photos.length>=MAX;
+}
+let st;document.querySelector('main').addEventListener('input',e=>{
+  const r=e.target.dataset&&e.target.dataset.r;
+  if(r){const[i,k]=r.split('.');reps[+i][k]=e.target.value;clearTimeout(st);st=setTimeout(saveDraft,300);return}
+  if(e.target.id&&F.includes(e.target.id)){e.target.classList.remove('bad');clearTimeout(st);st=setTimeout(saveDraft,300);upd();ctrlUpd()}});
+// control: repuestos y cálculos
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function renderReps(){
+  const UN=(CFG.unidades||['UND','GLN','LT','KG','M','M2','PAR','JGO','KIT','CJA','RLL','BLS','PZA']);
+  $('reps').innerHTML=reps.map((r,i)=>'<div class="rep"><div class="d"><label>Material / insumo <b>*</b></label><input type="text" list="l_mat" data-r="'+i+'.des" value="'+esc(r.des)+'" placeholder="ACEITE 15W40"></div>'+
+   '<div><label>Unidad</label><select data-r="'+i+'.und">'+UN.map(u=>'<option'+(u===(r.und||'UND')?' selected':'')+'>'+u+'</option>').join('')+'</select></div>'+
+   '<div><label>Cantidad <b>*</b></label><input type="number" inputmode="decimal" min="0" step="any" data-r="'+i+'.can" value="'+esc(r.can)+'"></div>'+
+   '<div class="p"><label>N° de parte (opcional)</label><input type="text" data-r="'+i+'.par" value="'+esc(r.par)+'"></div>'+
+   '<button class="btn x" type="button" data-rx="'+i+'" aria-label="Quitar material">✕</button></div>').join('');
+}
+$('addRep').onclick=()=>{reps.push({des:'',und:'UND',can:'',par:''});renderReps();saveDraft();const l=$('reps').lastElementChild;l&&l.querySelector('input').focus()};
+const CAT=()=>(CFG.materiales||[]);const catFind=(d,p)=>CAT().find(m=>(p&&U(m[2])===U(p))||U(m[0])===U(d));
+$('reps').addEventListener('change',e=>{const r=e.target.dataset&&e.target.dataset.r;if(!r)return;const[i,k]=r.split('.');reps[+i][k]=e.target.value;
+  if(k==='des'){const m=catFind(e.target.value);if(m){reps[+i].und=m[1]||reps[+i].und;if(!reps[+i].par)reps[+i].par=m[2]||'';renderReps()}}saveDraft()});
+$('reps').addEventListener('click',e=>{const b=e.target.closest('[data-rx]');if(!b)return;reps.splice(+b.dataset.rx,1);renderReps();saveDraft()});
+const hrs=(a,b)=>{if(!a||!b)return null;const h=(new Date(b)-new Date(a))/36e5;return isFinite(h)&&h>=0?Math.round(h*100)/100:null};
+function calc(){
+  const dur=hrs($('fini').value&&$('hini').value?$('fini').value+'T'+$('hini').value:'',($('ffin').value||$('fini').value)&&$('hfin').value?($('ffin').value||$('fini').value)+'T'+$('hfin').value:'');
+  const par=hrs($('pini').value,$('pfin').value);
+  const nt=$('trab').value.split('\n').filter(x=>x.trim()).length||1;
+  return{dur,par,nt,hhSug:dur!=null?Math.round(dur*nt*100)/100:null};
+}
+function ctrlUpd(){
+  $('blogBox').hidden=$('blog').value!=='SI';
+  const c=calc(),t=[];
+  if(c.dur!=null)t.push('Duración de la tarea: '+c.dur+' h');
+  if(c.par!=null)t.push('Horas de parada: '+c.par+' h');
+  if(c.hhSug!=null&&!$('hh').value)t.push('HH sugeridas: '+c.hhSug+' ('+c.nt+' trabajador'+(c.nt>1?'es':'')+')');
+  $('calc').textContent=t.join(' · ');
+}
+document.querySelector('main').addEventListener('change',e=>{if(F.includes(e.target.id)){saveDraft();upd();ctrlUpd()}});
+function msg(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')}
+
+// firmas
+const sigs={};
+function setupSig(id){
+  const c=$(id),x=c.getContext('2d');let draw=false,used=false,last=null;
+  function size(){const r=c.getBoundingClientRect();if(!r.width)return;const img=used?c.toDataURL():null;c.width=r.width*2;c.height=r.height*2;x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b2a6b';if(img){const im=new Image();im.onload=()=>x.drawImage(im,0,0,r.width,r.height);im.src=img}}
+  const ro=new ResizeObserver(size);ro.observe(c);
+  const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  c.addEventListener('pointerdown',e=>{draw=true;used=true;last=pt(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(last[0],last[1],1,0,7);x.fillStyle='#0b2a6b';x.fill()});
+  c.addEventListener('pointermove',e=>{if(!draw)return;const p=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke();last=p});
+  const end=()=>{draw=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+  sigs[id]={clear(){x.clearRect(0,0,c.width,c.height);used=false},get(){return used?{d:c.toDataURL('image/png'),r:c.width/c.height}:null}};
+}
+setupSig('sg1');setupSig('sg2');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(b)sigs[b.dataset.clr].clear()});
+
+// fotos
+function render(){
+  const g=$('grid');g.className=mode==='fit'?'fit':'';
+  if(!photos.length){g.innerHTML='<label class="empty"><b>Toca para elegir fotos</b>Desde la galería, hasta '+MAX+'. Opcional.<input type="file" class="fi" accept="image/*" multiple></label>';upd();return}
+  let h='<div class="pages">';
+  for(let p=0;p<photos.length;p+=PER){
+    h+='<div class="page"><h3>Hoja de fotos '+(p/PER+1)+'</h3><div class="sheet">';
+    photos.slice(p,p+PER).forEach((f,j)=>{const i=p+j;
+      h+='<div class="ph"><img src="'+f.url+'" alt="Foto '+(i+1)+'" loading="lazy"><span class="n">'+(i+1)+'</span><div class="tools">'+
+      (i>0?'<button type="button" data-a="l" data-i="'+i+'" aria-label="Mover antes">◀</button>':'')+
+      (i<photos.length-1?'<button type="button" data-a="r" data-i="'+i+'" aria-label="Mover después">▶</button>':'')+
+      '<button type="button" data-a="x" data-i="'+i+'" aria-label="Quitar foto">✕</button></div></div>'});
+    h+='</div></div>';
+  }
+  g.innerHTML=h+'</div>';upd();
+}
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b||busy)return;
+  const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='x'){URL.revokeObjectURL(photos[i].url);photos.splice(i,1)}
+  else{const j=a==='l'?i-1:i+1;[photos[i],photos[j]]=[photos[j],photos[i]]}
+  render();
+});
+function addFiles(list){
+  const imgs=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
+  const room=MAX-photos.length;
+  imgs.slice(0,room).forEach(f=>photos.push({id:++uid,file:f,url:URL.createObjectURL(f)}));
+  if(imgs.length>room)msg('Solo se agregaron '+room+'. El máximo es '+MAX+' fotos.',true);else msg(photos.length+' foto(s) listas.');
+  render();
+}
+document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('fi')){addFiles(e.target.files);e.target.value=''}});
+$('clr').onclick=()=>{if(busy)return;const b=$('clr');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{b.dataset.c='';b.textContent='Borrar fotos'},3000);return}
+  photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];b.dataset.c='';b.textContent='Borrar fotos';msg('Fotos borradas.');render()};
+function setMode(m){mode=m;$('mCover').setAttribute('aria-pressed',m==='cover');$('mFit').setAttribute('aria-pressed',m==='fit');render()}
+$('mCover').onclick=()=>setMode('cover');$('mFit').onclick=()=>setMode('fit');
+
+// nueva OT
+$('nueva').onclick=()=>$('dlg').classList.add('on');
+$('dNo').onclick=()=>$('dlg').classList.remove('on');
+$('dSi').onclick=()=>{store.del('ot_draft');for(const k of F){const el=$(k);el.value=el.tagName==='SELECT'?el.options[0].value:''}
+  $('fini').value=$('ffin').value=today();reps=[];origen=null;otId=newId();renderReps();blUpd();pmUpd();ctrlUpd();saveDraft();sigs.sg1.clear();sigs.sg2.clear();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];lastPdf=null;$('share').hidden=$('again').hidden=true;
+  $('dlg').classList.remove('on');render();msg('OT nueva lista para llenar.');scrollTo(0,0)};
+
+// PDF
+const fdate=v=>{if(!v)return'';const[a,m,d]=v.split('-');return d+'/'+m+'/'+a};
+function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=url})}
+const PW=595.28,PH=841.89,MX=48,TOP=74,BOT=800,GX=22,GY=16;
+const CW=(PW-2*MX-GX)/2,CH=(BOT-TOP-2*GY)/3,SC=3;
+async function cellJpg(url){
+  const im=await loadImg(url);
+  const w=Math.round(CW*SC),h=Math.round(CH*SC),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  const iw=im.naturalWidth,ih=im.naturalHeight,s=mode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);
+  const dw=iw*s,dh=ih*s;x.imageSmoothingQuality='high';x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
+  const d=c.toDataURL('image/jpeg',0.82);c.width=c.height=0;return d;
+}
+function photoHeader(doc,p,n){
+  const lh=30;if(LOGO_B)doc.addImage(LOGO_B,'JPEG',MX,20,Math.min(lh*LOGO_B_R,150),Math.min(lh*LOGO_B_R,150)/LOGO_B_R);
+  if(LOGO_P){const pw=Math.min(lh*LOGO_P_R*0.9,150);doc.addImage(LOGO_P,'JPEG',PW-MX-pw,22,pw,pw/LOGO_P_R)}
+  doc.setFont('helvetica','normal');doc.setFontSize(15);doc.setTextColor(0);
+  doc.text('REPORTE FOTOGRÁFICO',PW/2,42,{align:'center'});
+  doc.setDrawColor(0);doc.setLineWidth(0.8);doc.line(MX,58,PW-MX,58);
+  doc.setFontSize(8);doc.text('Página '+p+' de '+n,PW/2,PH-22,{align:'center'});
+}
+// texto ajustado a una caja
+function boxText(doc,t,x,y,w,h,opt){
+  opt=opt||{};let fs=opt.fs||8;t=t||'';
+  doc.setFont('helvetica',opt.bold?'bold':'normal');
+  let lines;for(;;){doc.setFontSize(fs);lines=doc.splitTextToSize(t,w);if(lines.length*fs*1.2<=h||fs<=5)break;fs-=0.5}
+  const lh=fs*1.2,th=lines.length*lh;let yy=opt.top?y+fs:y+(h-th)/2+fs*0.85;
+  lines.forEach(l=>{if(opt.center)doc.text(l,x+w/2,yy,{align:'center'});else doc.text(l,x,yy);yy+=lh});
+}
+function otPage(doc,v,s1,s2){
+  const X0=40,X1=572,W=X1-X0;let y=36;
+  doc.setDrawColor(0);doc.setTextColor(0);doc.setLineWidth(0.6);
+  const top=y;
+  // encabezado
+  const lh=44;if(LOGO_B){const w=Math.min(lh*LOGO_B_R,150);doc.addImage(LOGO_B,'JPEG',X0+8,y+8+(lh-w/LOGO_B_R)/2,w,w/LOGO_B_R)}
+  if(LOGO_P){const pw=Math.min(lh*LOGO_P_R*0.95,150);doc.addImage(LOGO_P,'JPEG',X1-8-pw,y+9+(lh-pw/LOGO_P_R)/2,pw,pw/LOGO_P_R)}
+  doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('ORDEN DE TRABAJO',X0+W/2,y+(CFG.proyecto?28:35),{align:'center'});if(CFG.proyecto){doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(String(CFG.proyecto).toUpperCase(),X0+W/2,y+42,{align:'center'})}
+  y+=62;doc.line(X0,y,X1,y);
+  const R=15;
+  const row=(lab,val,extra)=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text(lab,X0+3,y+R-4.5);
+    if(extra)extra();else{doc.setFont('helvetica','normal');boxText(doc,val,X0+W*0.3,y,W*0.5,R,{center:true})}
+    y+=R;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
+  row('TRABAJO REALIZADO','',()=>{boxText(doc,v.trabajo,X0+W*0.28,y,W*0.5,R,{center:true,bold:true});doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(v.ot,X0+W*0.89,y+R-4.5,{align:'center'})});
+  row('ESTADO DE OT',v.estado);row('EQUIPO',v.equipo);row('CÓDIGO DE EQUIPO',v.bien);row('TIPO DE MANTENIMIENTO',v.tipo);
+  row('FRENTE DE TRABAJO','',()=>{doc.setFont('helvetica','normal');doc.setFontSize(8);
+    doc.text(v.frente,X0+W*0.40,y+R-4.5,{align:'center'});doc.text('HOROMETRO / KM',X0+W*0.62,y+R-4.5,{align:'center'});
+    doc.text(v.horo,X0+W*0.84,y+R-4.5,{align:'center'});doc.text(v.unidad,X0+W*0.96,y+R-4.5,{align:'center'})});
+  const band=(t,t2)=>{const h=12;doc.setFillColor(191,191,191);doc.rect(X0,y,W,h,'F');doc.line(X0,y,X1,y);doc.line(X0,y+h,X1,y+h);
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);
+    if(t2){doc.text(t,X0+W*0.25,y+8.8,{align:'center'});doc.text(t2,X0+W*0.75,y+8.8,{align:'center'})}else doc.text(t,X0+W/2,y+8.8,{align:'center'});y+=h};
+  band('DURACION DE LA TAREA');
+  const dt=(a,b,c,d)=>{doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.text(a,X0+3,y+R-4.5);doc.setFontSize(8.5);doc.text(c,X0+W*0.52,y+R-4.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(b,X0+W*0.37,y+R-4.5,{align:'center'});doc.text(d,X0+W*0.88,y+R-4.5,{align:'center'});y+=R;doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6)};
+  dt('FECHA DE INICIO',fdate(v.fini),'FECHA DE TERMINO',fdate(v.ffin));
+  dt('HORA INICIAL',v.hini,'HORA FINAL',v.hfin);
+  band('FALLA ENCONTRADA','CAUSA DE FALLA');
+  let h=42;boxText(doc,v.falla||'–',X0+6,y+2,W/2-12,h-4,{center:true});boxText(doc,v.causa||'–',X0+W/2+6,y+2,W/2-12,h-4,{center:true});y+=h;
+  band('DESCRIPCION DE LA TAREA REALIZADA');
+  h=130;boxText(doc,v.desc,X0+4,y+4,W-8,h-8);y+=h;
+  band('TRABAJADORES','SUPERVISOR/CAPATAZ');
+  h=48;boxText(doc,v.trab,X0+4,y+3,W/2-8,h-6);boxText(doc,v.sup,X0+W/2+4,y+3,W/2-8,h-6,{center:true});y+=h;
+  band('MATERIALES USADOS');
+  h=72;boxText(doc,v.mat,X0+4,y+4,W-8,h-8);y+=h;
+  band('OBSERVACIONES');
+  h=52;boxText(doc,v.obs,X0+4,y+4,W-8,h-8);y+=h;
+  doc.setLineWidth(0.3);doc.line(X0,y,X1,y);doc.setLineWidth(0.6);
+  row('ESTADO DE EQUIPO',v.eqest);
+  band('FIRMA DE RESPONSABLES');
+  h=756-y;const half=W/2;
+  [[s1,String(fl[0]).toUpperCase(),v.trab.split('\n')[0]||''],[s2,String(fl[1]).toUpperCase(),v.sup]].forEach(([s,lab,nm],i)=>{
+    const bx=X0+i*half,lineY=y+h-20;
+    if(s){let sh=h-30,sw=sh*s.r;if(sw>half-40){sw=half-40;sh=sw/s.r}doc.addImage(s.d,'PNG',bx+(half-sw)/2,lineY-sh,sw,sh)}
+    doc.setLineWidth(0.4);doc.line(bx+30,lineY,bx+half-30,lineY);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.text(nm,bx+half/2,lineY+8,{align:'center'});
+    doc.setFont('helvetica','bold');doc.text(lab,bx+half/2,lineY+16,{align:'center'});
+  });
+  y+=h;doc.setLineWidth(0.8);doc.rect(X0,top,W,y-top);
+}
+function matTxt(){return reps.filter(r=>U(r.des)).map(r=>(r.can||'')+' '+U(r.und||'UND')+' – '+U(r.des)+(U(r.par)?' (N° PARTE '+U(r.par)+')':'')).join('\n')}
+function check(){
+  const need=[['trabajo','el trabajo realizado'],['bien','el N° de bien'],['fini','la fecha de inicio']];
+  for(const[k,t]of need)if(!$(k).value.trim()){$(k).classList.add('bad');$(k).scrollIntoView({behavior:'smooth',block:'center'});$(k).focus({preventScroll:true});msg('Falta '+t+'.',true);return false}
+  const bad=reps.findIndex(r=>U(r.des)&&!(+r.can>0));if(bad>=0){const el=document.querySelector('[data-r="'+bad+'.can"]');el.classList.add('bad');el.scrollIntoView({behavior:'smooth',block:'center'});msg('Falta la cantidad del material '+(bad+1)+'.',true);return false}
+  return true;
+}
+$('gen').onclick=async()=>{
+  if(busy||!check())return;
+  if(!window.jspdf){msg('No cargó el generador de PDF. Revisa tu conexión y recarga la página.',true);return}
+  busy=true;upd();$('prog').style.display='block';const bar=$('prog').firstElementChild;
+  const name=fname();
+  try{
+    const v={};for(const k of F)v[k]=k==='estado'?$(k).value:U($(k).value);
+    v.fini=$('fini').value;v.ffin=$('ffin').value;v.mat=matTxt();
+    const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',compress:true});
+    otPage(doc,v,sigs.sg1.get(),sigs.sg2.get());
+    const n=Math.ceil(photos.length/PER);let bad=0;
+    for(let i=0;i<photos.length;i++){
+      const k=i%PER;
+      if(k===0){doc.addPage('a4','p');photoHeader(doc,i/PER+1,n)}
+      msg('Procesando foto '+(i+1)+' de '+photos.length+'…');
+      try{const d=await cellJpg(photos[i].url);doc.addImage(d,'JPEG',MX+(k%2)*(CW+GX),TOP+Math.floor(k/2)*(CH+GY),CW,CH,undefined,'FAST')}catch(e){bad++}
+      bar.style.width=((i+1)/photos.length*100)+'%';
+      if(i%4===3)await new Promise(r=>setTimeout(r,0));
+    }
+    const blob=doc.output('blob'),mb=(blob.size/1048576).toFixed(1);
+    remember();lastPdf={blob,name};bajar();
+    $('share').hidden=!canShare(blob,name);$('again').hidden=false;
+    const base='PDF listo: '+name+' ('+mb+' MB)'+(bad?' · '+bad+' foto(s) no se pudieron leer':'');
+    if(BK==='demo'||!SHEET_URL){const rec=record(v,photos.length,name);const db=localDB().filter(x=>x.id!==rec.id);db.push(rec);store.set('ot_db',JSON.stringify(db));origen=null;setTimeout(blUpd,100);msg(base+(BK==='demo'?' · Modo demo: guardada en este celular (ver 📊 KPIs).':' · Falta configurar la base de datos en config.js.'),!!bad)}
+    else{msg(base+' · Guardando en Excel…');
+      const rec=record(v,photos.length,name);let pdf='';
+      if(blob.size<25*1048576)pdf=await b64(blob);
+      const ok=await send({...rec,pdf});
+      origen=null;setTimeout(blUpd,100);
+      if(!ok)queue(rec);else store.set('ot_queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
+      msg(base+(ok?' · ✓ Guardado en Excel':' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
+    }
+  }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
+  finally{busy=false;$('prog').style.display='none';bar.style.width='0';upd()}
+};
+function record(v,nf,name){
+  const c=calc(),nt=c.nt;
+  const hh=$('hh').value?+$('hh').value:c.hhSug;
+  return{accion:'ot',empresa:CFG.empresa||'',id:otId,registro:new Date().toISOString(),ot:v.ot,trabajo:v.trabajo,estado:v.estado,equipo:v.equipo,bien:v.bien,tipo:v.tipo,frente:v.frente,horometro:v.horo,unidad:v.unidad,
+    fecha_inicio:v.fini,hora_inicio:v.hini,fecha_termino:v.ffin,hora_final:v.hfin,duracion_h:c.dur,falla:v.falla,causa:v.causa,descripcion:v.desc,trabajadores:v.trab.split('\n').filter(x=>x.trim()).join(', '),n_trabajadores:nt,
+    supervisor:v.sup,materiales:v.mat,costo_materiales:matCosto(),origen_backlog:origen?origen.id:'',observaciones:v.obs,estado_equipo:v.eqest,cod_mecanico:v.cod,turno:v.turno,evento:v.prog,sistema:v.sist,componente:v.comp,modo_falla:v.modo,causa_raiz:v.ccat,
+    inicio_parada:$('pini').value.replace('T',' '),fin_parada:$('pfin').value.replace('T',' '),horas_parada:c.par,horas_hombre:hh,backlog:v.blog,backlog_desc:v.blog==='SI'?v.blogd:'',backlog_hh:v.blog==='SI'?(+$('blhh').value||''):'',pm_id:$('pm').value,prioridad:v.prio,n_fotos:nf,archivo:name,
+    repuestos:reps.filter(r=>U(r.des)).map(r=>{const m=catFind(r.des,r.par),pu=m?+m[3]||0:0;return{descripcion:U(r.des),unidad:U(r.und),cantidad:+r.can||0,n_parte:U(r.par),precio:pu,costo:Math.round(pu*(+r.can||0)*100)/100}})};
+}
+const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>r('');f.readAsDataURL(blob)});
+async function send(data){
+  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});const j=await r.json();return !!(j&&j.ok)}catch(e){return false}
+}
+function matCosto(){return Math.round(reps.reduce((a,r)=>{const m=catFind(r.des,r.par);return a+(m?+m[3]||0:0)*(+r.can||0)},0)*100)/100}
+function localDB(){try{return JSON.parse(store.get('ot_db')||'[]')}catch(e){return[]}}
+function pend(){try{return JSON.parse(store.get('ot_queue')||'[]')}catch(e){return[]}}
+function queue(rec){const q=pend().filter(x=>x.id!==rec.id);q.push(rec);store.set('ot_queue',JSON.stringify(q))}
+let flushing=false;
+async function flush(){
+  if(!SHEET_URL||flushing||!navigator.onLine)return;const q=pend();if(!q.length)return;flushing=true;
+  const left=[];for(const r of q){if(!(await send(r)))left.push(r)}
+  store.set('ot_queue',JSON.stringify(left));flushing=false;
+  if(q.length>left.length)msg('✓ '+(q.length-left.length)+' OT pendiente(s) guardada(s) en Excel.'+(left.length?' Faltan '+left.length+'.':''));
+}
+addEventListener('online',flush);
+function bajar(){if(!lastPdf)return;const u=URL.createObjectURL(lastPdf.blob),a=document.createElement('a');a.href=u;a.download=lastPdf.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function canShare(b,n){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([b],n,{type:'application/pdf'})]}))}catch(e){return false}}
+$('again').onclick=bajar;
+$('share').onclick=async()=>{if(!lastPdf)return;try{await navigator.share({files:[new File([lastPdf.blob],lastPdf.name,{type:'application/pdf'})],title:lastPdf.name})}catch(e){}};
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
+  $('l_bien').innerHTML=m.map(r=>'<option value="'+esc(r[1])+'">'+esc(r[0]+' '+(r[4]||'')+' '+(r[5]||''))+'</option>').join('');
+  $('l_equipo').innerHTML=u(m.map(r=>r[0])).map(x=>'<option value="'+esc(x)+'">').join('');
+  $('l_frente').innerHTML=u([...(CFG.frentes||[]),...(hist().frente||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
+  $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
+  $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
+$('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&!$('equipo').value){$('equipo').value=r[0];saveDraft()}});
+$('cod').addEventListener('change',()=>{const t=(CFG.tecnicos||[]).find(x=>U(x[1])===U($('cod').value));if(t&&!$('trab').value.includes(t[0])){$('trab').value=($('trab').value.trim()?$('trab').value.trim()+'\n':'')+t[0];saveDraft()}});
+async function syncMaster(){if(BK==='demo'||!SHEET_URL||!navigator.onLine)return;const hoy=today();if(store.get('ot_master_dia')===hoy)return;
+  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'master'})});const j=await r.json();
+    if(j&&j.ok&&Array.isArray(j.rows)&&j.rows.length){const K=[['EQUIPO'],['CODIGO','N° BIEN','N° DE BIEN','BIEN','CÓDIGO'],['PLACA'],['SERIE','N° SERIE'],['MARCA'],['MODELO']];
+      const m=j.rows.map(o=>{if(Array.isArray(o))return o.slice(0,6).map(x=>U(String(x??'')));const ks=Object.keys(o);return K.map(w=>{const f=ks.find(k=>w.includes(k.trim().toUpperCase()));return f?U(String(o[f]??'')):''})}).filter(x=>x[1]);
+      if(m.length){store.set('ot_master',JSON.stringify(m));store.set('ot_master_dia',hoy);fillCfg()}}}catch(e){}}
+const fl=CFG.firmas||['TRABAJADOR','SUPERVISOR / CAPATAZ'];$('fl1').textContent=fl[0];$('fl2').textContent=fl[1];
+// ---------- backlog pendiente -> OT ----------
+async function blRows(){let rows=localDB();
+  if(BK!=='demo'&&SHEET_URL){try{if(navigator.onLine){const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();if(j&&j.ok){store.set('ot_dash_cache',JSON.stringify(j.rows||[]));store.set('ot_dash_mats',JSON.stringify(j.mats||[]));store.set('ot_prog',JSON.stringify(j.prog||[]))}}}catch(e){}
+    try{rows=JSON.parse(store.get('ot_dash_cache')||'[]').map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};return{id:g('ID'),bien:g('CODIGO EQUIPO')||g('N° BIEN'),equipo:g('EQUIPO'),backlog:g('GENERA BACKLOG'),backlog_desc:g('DESCRIPCION BACKLOG'),prioridad:g('PRIORIDAD'),fecha_inicio:g('FECHA INICIO'),trabajo:g('TRABAJO REALIZADO'),frente:g('FRENTE'),origen_backlog:g('ORIGEN BACKLOG')}}).concat(pend())}catch(e){}}
+  const usados=new Set(rows.map(r=>r.origen_backlog).filter(Boolean));
+  return rows.filter(r=>U(r.backlog)==='SI'&&!usados.has(r.id)&&r.id!==otId)}
+let BL=[];
+function progRows(){if(BK==='demo'||!SHEET_URL)return(window.CFG_PROG_DEMO?window.CFG_PROG_DEMO():[]);
+  try{return JSON.parse(store.get('ot_prog')||'[]').map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};const fe=String(g('FECHA')).slice(0,10);return{id:g('ID')||('PM-'+U(g('CODIGO'))+'-'+fe),bien:U(g('CODIGO')||g('N° BIEN')),pm:U(g('PM')),fecha:fe}})}catch(e){return[]}}
+function pmUpd(){const prev=/PREVENT/.test(U($('tipo').value)),b=U($('bien').value);const hechos=new Set(localDB().concat(pend()).map(r=>r.pm_id).filter(Boolean));
+  const L=progRows().filter(p=>U(p.bien)===b&&(!hechos.has(p.id)||p.id===$('pm').value)).sort((a,c)=>a.fecha.localeCompare(c.fecha));
+  const cur=$('pm').value;$('pm').innerHTML='<option value="">— No corresponde a un PM del programa —</option>'+L.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.pm+' · programado '+p.fecha.split('-').reverse().join('/'))+'</option>').join('');
+  if(cur&&[...$('pm').options].some(o=>o.value===cur))$('pm').value=cur;else if(prev){const ref=new Date($('fini').value||today()).getTime();const c=L.map(p=>[p,Math.abs(new Date(p.fecha).getTime()-ref)/864e5]).filter(x=>x[1]<=30).sort((a,b)=>a[1]-b[1])[0];if(c)$('pm').value=c[0].id}
+  $('pmBox').hidden=!(prev&&L.length)}
+$('tipo').addEventListener('change',pmUpd);$('bien').addEventListener('change',pmUpd);
+async function blUpd(){BL=await blRows();if(typeof pmUpd==='function')pmUpd();$('blb').hidden=!BL.length||!!origen;$('blbT').textContent='⚠️ '+BL.length+' backlog pendiente'+(BL.length>1?'s':'')+' por atender';
+  $('blo').hidden=!origen;if(origen)$('bloT').textContent='OT para atender el backlog de '+origen.bien+': '+origen.desc}
+const PR={ALTA:0,MEDIA:1,BAJA:2};
+$('blbB').onclick=()=>{$('bll').innerHTML=BL.slice().sort((a,b)=>(PR[U(a.prioridad)]??3)-(PR[U(b.prioridad)]??3)).map(r=>'<div class="bli" data-bl="'+esc(r.id)+'"><b>'+esc(U(r.bien)+' · '+U(r.equipo))+'</b>'+esc(U(r.backlog_desc)||'(SIN DESCRIPCIÓN)')+'<br><small>Prioridad '+esc(U(r.prioridad)||'—')+' · desde '+esc(String(r.fecha_inicio).slice(0,10))+'</small></div>').join('');$('bdlg').classList.add('on')};
+$('bdNo').onclick=()=>$('bdlg').classList.remove('on');
+$('bll').addEventListener('click',e=>{const d=e.target.closest('[data-bl]');if(!d)return;const r=BL.find(x=>String(x.id)===d.dataset.bl);if(!r)return;
+  origen={id:r.id,bien:U(r.bien),desc:U(r.backlog_desc)};$('bien').value=U(r.bien);$('equipo').value=U(r.equipo);$('frente').value=$('frente').value||U(r.frente);
+  if(!$('trabajo').value)$('trabajo').value=U(r.backlog_desc).slice(0,80);$('prio').value=U(r.prioridad)||'MEDIA';$('tipo').value=[...$('tipo').options].some(o=>o.value==='CORRECTIVO')?'CORRECTIVO':$('tipo').value;$('prog').value='PROGRAMADO';
+  saveDraft();$('bdlg').classList.remove('on');blUpd();msg('OT creada desde el backlog. Completa los datos del trabajo realizado.')});
+$('bloX').onclick=()=>{origen=null;saveDraft();blUpd()};
+function tab(k){const kp=k==='kpi';document.body.classList.toggle('kpi',kp);$('tOt').setAttribute('aria-selected',!kp);$('tKpi').setAttribute('aria-selected',kp);
+  if(kp){$('kf').src='dashboard.html?embed=1&t='+Date.now();$('tKpi').scrollIntoView({block:'start'})}history.replaceState(null,'',kp?'#kpis':'#')}
+$('tOt').onclick=()=>tab('ot');$('tKpi').onclick=()=>tab('kpi');if(location.hash==='#kpis')setTimeout(()=>tab('kpi'),0);
+loadDraft();fillLists();fillCfg();compList();blUpd();pmUpd();$('l_mat').innerHTML=CAT().map(m=>'<option value="'+esc(m[0])+'">'+esc((m[1]||'')+(m[2]?' · '+m[2]:''))+'</option>').join('');render();setTimeout(()=>{flush();syncMaster()},1500);
+}
+</script>
+</body>
+</html>

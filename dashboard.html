@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KPIs de mantenimiento</title>
+<meta name="theme-color" content="#1f6f8b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f6,#0f1518);--card:light-dark(#fff,#182126);--ink:light-dark(#18242a,#e8eef0);--mut:light-dark(#5b6b72,#93a4ab);--line:light-dark(#d7dfe2,#2a363c);--teal:#1f6f8b;--ok:#1e8e4e;--warn:#c98a00;--bad:#c62828;--track:light-dark(#e7edef,#25313700)}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.top{background:var(--teal);color:#fff;padding:14px max(4vw,14px) 16px}
+.top .row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.top h1{margin:6px 0 2px;font-size:22px}
+.top p{margin:0;opacity:.9;font-size:13px}
+.top a{color:#fff;text-decoration:none;border:1px solid #ffffff66;border-radius:8px;padding:6px 10px;font-weight:600;font-size:14px}
+.top img{height:34px;background:#fff;border-radius:6px;padding:3px}
+main{padding:12px max(4vw,12px) 40px;max-width:1100px;margin:0 auto}
+.flt{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.flt select{flex:1;min-width:140px;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:6px 10px;font-size:15px}
+.note{background:light-dark(#fff7e0,#33290f);border:1px solid light-dark(#f0d98a,#5c4a14);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.k small{display:block;color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.02em}
+.k b{display:block;font-size:28px;line-height:1.15;margin-top:4px}
+.k span{font-size:12px;color:var(--mut)}
+.k.ok b{color:var(--ok)}.k.warn b{color:var(--warn)}.k.bad b{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{margin:0 0 10px;font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--teal);border-radius:7px}
+.bar .v{font-variant-numeric:tabular-nums;font-weight:600;min-width:44px;text-align:right}
+.cols{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:6px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mut)}
+.cols i{display:block;width:100%;max-width:38px;background:var(--teal);border-radius:5px 5px 0 0}
+.cols b{font-size:11px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-size:12px}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff}
+.empty{color:var(--mut);font-size:13px}
+.sub{position:sticky;top:0;z-index:3;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:6px 0 8px;margin-bottom:4px;scrollbar-width:none}
+.sub button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.sub button[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.cmp{margin:0 0 10px;color:var(--mut);font-size:12px}
+.k em.dl{display:block;font-style:normal;margin:2px 0 2px}.k i.d{font-style:normal;font-size:12px;font-weight:700}.k i.up{color:var(--ok)}.k i.dn{color:var(--bad)}.k i.eq{color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row"><img id="lg" alt="" hidden><a href="index.html">← Nueva OT</a></div>
+  <h1>KPIs de mantenimiento</h1>
+  <p id="sub"></p>
+</header>
+<main>
+  <div class="flt"><select id="per" aria-label="Periodo"></select><select id="eq" aria-label="Equipo"></select><select id="ti" aria-label="Tipo de equipo"></select></div>
+  <div class="note" id="note" hidden></div>
+  <nav class="sub" id="secs"><button data-s="res" aria-selected="true">Resumen</button><button data-s="con">Confiabilidad</button><button data-s="pla">Planificación</button><button data-s="cos">Costos</button><button data-s="ots">OT</button></nav>
+  <p class="cmp" id="cmp"></p>
+  <section data-sec="res"><div class="kpis" id="kRes"></div><div class="grid">
+    <div class="card"><h2>Disponibilidad mecánica por mes</h2><div id="trend"></div></div>
+    <div class="card"><h2>Cumplimiento del programa de PM por mes</h2><div id="pmm"></div></div></div></section>
+  <section data-sec="con" hidden><div class="kpis" id="kCon"></div><div class="grid">
+    <div class="card"><h2>Fallas por sistema (Pareto)</h2><div id="sist"></div></div>
+    <div class="card"><h2>Modos de falla más frecuentes</h2><div id="modos"></div></div>
+    <div class="card"><h2>Fallas repetitivas (mismo equipo y sistema en &lt; 30 días)</h2><div id="rep"></div></div>
+    <div class="card"><h2>Equipos con menor disponibilidad</h2><div id="peor"></div></div></div></section>
+  <section data-sec="pla" hidden><div class="kpis" id="kPla"></div><div class="grid">
+    <div class="card"><h2>PM vencidos (programados y no ejecutados)</h2><div id="pmv"></div></div>
+    <div class="card"><h2>Backlog pendiente por prioridad</h2><div id="blog"></div></div>
+    <div class="card"><h2>OT por tipo de mantenimiento</h2><div id="tipos"></div></div>
+    <div class="card"><h2>Horas hombre por tipo</h2><div id="hh"></div></div></div></section>
+  <section data-sec="cos" hidden><div class="kpis" id="kCos"></div><div class="grid">
+    <div class="card"><h2>Costo de mantenimiento por mes</h2><div id="ctm"></div></div>
+    <div class="card"><h2>Consumo de materiales (mayor costo)</h2><div id="mtop"></div></div>
+    <div class="card"><h2>Costo de materiales por equipo</h2><div id="meq"></div></div></div></section>
+  <section data-sec="ots" hidden><div class="card"><input id="q" type="search" placeholder="Buscar por equipo, trabajo, tipo o sistema" style="width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:15px;background:var(--bg);color:var(--ink);margin-bottom:8px"><div id="ult"></div></div></section>
+</main>
+<script>
+{
+const CFG=window.CFG||{},$=id=>document.getElementById(id),BK=(CFG.backend&&CFG.backend.tipo)||'demo',URL_=CFG.backend&&CFG.backend.url;
+document.documentElement.style.setProperty('--teal',CFG.color||'#1f6f8b');
+if(CFG.logo){$('lg').src=CFG.logo;$('lg').hidden=false}
+if(/embed=1/.test(location.search)||window.self!==window.top){document.querySelector('.top').style.display='none'}
+$('sub').textContent=[CFG.empresa,CFG.proyecto].filter(Boolean).join(' · ');
+const U=s=>String(s??'').trim().toUpperCase(),esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const HPD=+CFG.horasDia||10;
+// encabezados de la hoja OT -> claves internas
+const MAP={'ID':'id','FECHA REGISTRO':'registro','N° OT':'ot','TRABAJO REALIZADO':'trabajo','ESTADO OT':'estado','EQUIPO':'equipo','N° BIEN':'bien','CODIGO EQUIPO':'bien','TIPO MANTTO':'tipo',
+ 'FRENTE':'frente','FECHA INICIO':'fecha_inicio','DURACION (H)':'duracion_h','HORAS PARADA':'horas_parada','HORAS HOMBRE':'horas_hombre','PROGRAMADO / NO PROG.':'evento','SISTEMA':'sistema',
+ 'COMPONENTE':'componente','MODO DE FALLA':'modo_falla','CAUSA RAIZ':'causa_raiz','GENERA BACKLOG':'backlog','ORIGEN BACKLOG':'origen_backlog','HH ESTIMADAS BACKLOG':'backlog_hh','PM PROGRAMADO':'pm_id','COSTO MATERIALES':'costo_materiales','PRIORIDAD':'prioridad','ESTADO EQUIPO':'estado_equipo','DESCRIPCION BACKLOG':'backlog_desc'};
+const norm=o=>{if(o.fecha_inicio!==undefined&&o.tipo!==undefined)return o;const r={};for(const k in o){const m=MAP[U(k)];if(m)r[m]=o[k]}return r};
+const fecha=v=>{if(!v)return null;if(v instanceof Date)return v;const s=String(v);let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);if(/^\d{5}(\.\d+)?$/.test(s))return new Date(Math.round((+s-25569)*864e5));const d=new Date(s);return isNaN(d)?null:d};
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const isCorr=r=>/CORRECT/.test(U(r.tipo))||U(r.evento)==='NO PROGRAMADO';
+const ym=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SET','OCT','NOV','DIC'];
+const ymTxt=k=>{const[a,m]=k.split('-');return MES[+m-1]+' '+a};
+let ROWS=[],EQS=[],MATS=[],PROG=[],demo=false;const TAR=+CFG.tarifaHH||0,VEN=CFG.ventanaPM||[-3,7];const MON=CFG.moneda||'S/';
+const money=v=>MON+' '+Math.round(v).toLocaleString('es-PE');
+const precio=(m,p)=>{const c=(CFG.materiales||[]).find(x=>(p&&U(x[2])===U(p))||U(x[0])===U(m));return c?+c[3]||0:0};
+
+function equipos(){try{const m=JSON.parse(localStorage.getItem('ot_master')||'null');if(Array.isArray(m)&&m.length)return m}catch(e){}return CFG.equipos||[]}
+// datos de ejemplo (solo modo demo, para mostrar la app)
+function ejemplo(){const eqs=equipos(),out=[],sis=Object.keys(CFG.sistemas||{MOTOR:[]}),mod=CFG.modosFalla||['DESGASTE'],pr=['ALTA','MEDIA','BAJA'];let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  const hoy=new Date();for(let d=150;d>=0;d--){const f=new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-d);
+    eqs.forEach((e,i)=>{const p=rnd();if(p<0.035+(i%5)*0.006){const s=sis[Math.floor(rnd()*Math.min(sis.length,7))],comp=((CFG.sistemas||{})[s]||['—'])[0]||'';
+        out.push({id:'X'+out.length,fecha_inicio:f,tipo:'CORRECTIVO',evento:'NO PROGRAMADO',equipo:e[0],bien:e[1],sistema:s,componente:comp,modo_falla:mod[Math.floor(rnd()*Math.min(mod.length,6))],horas_parada:Math.round((1+rnd()*(i%4===0?14:6))*2)/2,horas_hombre:Math.round((2+rnd()*10)*2)/2,backlog:rnd()<0.25?'SI':'NO',prioridad:pr[Math.floor(rnd()*3)],trabajo:'REPARACION DE '+comp})}
+      else if(p<0.075){out.push({id:'X'+out.length,fecha_inicio:f,tipo:rnd()<0.75?'PREVENTIVO':(rnd()<0.5?'ENGRASE':'INSPECCION'),evento:'PROGRAMADO',equipo:e[0],bien:e[1],sistema:'',horas_parada:Math.round((2+rnd()*4)*2)/2,horas_hombre:Math.round((3+rnd()*6)*2)/2,backlog:rnd()<0.1?'SI':'NO',prioridad:'BAJA',trabajo:'MANTENIMIENTO PREVENTIVO'})}})}
+  const prog=window.CFG_PROG_DEMO?window.CFG_PROG_DEMO():[],hoyS=new Date();
+  // en el demo se ejecuta ~85% de los PM programados (para que el cumplimiento tenga sentido)
+  for(let i=out.length-1;i>=0;i--)if(/PREVENT/.test(out[i].tipo))out.splice(i,1);
+  prog.forEach(p=>{const f=fecha(p.fecha);if(f>hoyS)return;if(rnd()<0.9){const fe=new Date(f.getTime()+Math.round(rnd()*6-2)*864e5);if(fe>hoyS)return;out.push({id:'X'+out.length,fecha_inicio:fe,tipo:'PREVENTIVO',evento:'PROGRAMADO',equipo:p.equipo,bien:p.bien,pm_id:p.id,sistema:'',horas_parada:Math.round((2+rnd()*4)*2)/2,horas_hombre:Math.round((3+rnd()*6)*2)/2,backlog:rnd()<0.1?'SI':'NO',prioridad:'BAJA',trabajo:p.pm})}});
+  out.forEach(r=>{if(U(r.backlog)==='SI')r.backlog_hh=Math.round((3+rnd()*20)*2)/2});
+  // algunos backlog ya atendidos
+  out.filter(r=>U(r.backlog)==='SI').forEach((r,i)=>{if(i%2===0)out.push({id:'X'+out.length,fecha_inicio:new Date(Math.min(hoyS,r.fecha_inicio.getTime()+5*864e5)),tipo:'CORRECTIVO',evento:'PROGRAMADO',equipo:r.equipo,bien:r.bien,origen_backlog:r.id,sistema:r.sistema,horas_parada:2,horas_hombre:4,backlog:'NO',trabajo:'ATENCION DE BACKLOG'})});
+  const cat=CFG.materiales||[];out.forEach(r=>{if(!cat.length)return;const n=/PREVENT/.test(r.tipo)?3:1+Math.floor(rnd()*2);r.repuestos=[];for(let k=0;k<n;k++){const m=/PREVENT/.test(r.tipo)?cat[[0,5,6,9][k%4]]||cat[0]:cat[Math.floor(rnd()*cat.length)];const can=m[1]==='UND'||m[1]==='JGO'?1:Math.round((1+rnd()*4)*2)/2;r.repuestos.push({descripcion:m[0],unidad:m[1],cantidad:can,precio:+m[3]||0,costo:can*(+m[3]||0)})}});
+  return out}
+async function cargar(){
+  let rows=[];EQS=equipos();
+  if(BK==='demo'||!URL_){try{rows=JSON.parse(localStorage.getItem('ot_db')||'[]')}catch(e){}
+    if(rows.length<20){demo=true;rows=rows.concat(ejemplo())}}
+  else{try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();rows=(j&&j.rows)||[];window._mats=(j&&j.mats)||[];window._prog=(j&&j.prog)||[];localStorage.setItem('ot_dash_cache',JSON.stringify(rows));localStorage.setItem('ot_dash_mats',JSON.stringify(window._mats));localStorage.setItem('ot_dash_prog',JSON.stringify(window._prog))}
+    catch(e){try{rows=JSON.parse(localStorage.getItem('ot_dash_cache')||'[]');window._mats=JSON.parse(localStorage.getItem('ot_dash_mats')||'[]');window._prog=JSON.parse(localStorage.getItem('ot_dash_prog')||'[]')}catch(_){}$('note').hidden=false;$('note').textContent='Sin conexión: se muestran los últimos datos descargados.'}}
+  ROWS=rows.map(norm).map(r=>({...r,_f:fecha(r.fecha_inicio)})).filter(r=>r._f);
+  PROG=(BK==='demo'||!URL_)?(window.CFG_PROG_DEMO?window.CFG_PROG_DEMO():[]):(window._prog||[]).map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};const fe=String(g('FECHA')).slice(0,10);return{id:g('ID')||('PM-'+U(g('CODIGO'))+'-'+fe),bien:U(g('CODIGO')||g('N° BIEN')),equipo:U(g('EQUIPO')),pm:U(g('PM')),fecha:fe}});
+  PROG.forEach(p=>{p._f=fecha(p.fecha);p.bien=U(p.bien);if(!p.equipo){const e=EQS.find(x=>U(x[1])===p.bien);p.equipo=e?U(e[0]):''}});
+  MATS=[];ROWS.forEach(r=>(r.repuestos||[]).forEach(m=>MATS.push({f:r._f,mat:U(m.descripcion),und:U(m.unidad),can:num(m.cantidad),costo:m.costo!=null&&m.costo!==''?num(m.costo):num(m.cantidad)*precio(m.descripcion,m.n_parte),bien:U(r.bien),equipo:U(r.equipo)})));
+  (window._mats||[]).forEach(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};const f=fecha(g('FECHA'));if(!f)return;const can=num(g('CANTIDAD')),c=g('COSTO');
+    MATS.push({f,mat:U(g('MATERIAL')||g('DESCRIPCION')),und:U(g('UNIDAD')),can,costo:c!==''?num(c):can*precio(g('MATERIAL')||g('DESCRIPCION'),g('N° PARTE')),bien:U(g('CODIGO EQUIPO')||g('N° BIEN')),equipo:U(g('EQUIPO'))})});
+
+  if(demo){$('note').hidden=false;$('note').textContent='Modo demo: se muestran datos de ejemplo junto con las OT guardadas en este celular. Con la base de datos configurada se ven los datos reales.'}
+  const meses=[...new Set(ROWS.map(r=>ym(r._f)))].sort().reverse();
+  $('per').innerHTML='<option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option>'+meses.map(m=>'<option value="m:'+m+'">'+ymTxt(m)+'</option>').join('')+'<option value="all">Todo</option>';
+  const tipos=[...new Set(EQS.map(e=>U(e[0])).concat(ROWS.map(r=>U(r.equipo))).filter(Boolean))].sort();
+  $('ti').innerHTML='<option value="">Todos los tipos de equipo</option>'+tipos.map(t=>'<option>'+esc(t)+'</option>').join('');
+  fillEq();pintar();
+}
+function fillEq(){const t=$('ti').value,list=[...new Map(EQS.concat(ROWS.map(r=>[U(r.equipo),U(r.bien)])).filter(e=>e[1]&&(!t||U(e[0])===t)).map(e=>[U(e[1]),e])).values()].sort((a,b)=>String(a[1]).localeCompare(b[1]));
+  const cur=$('eq').value;$('eq').innerHTML='<option value="">Todos los equipos ('+list.length+')</option>'+list.map(e=>'<option value="'+esc(U(e[1]))+'">'+esc(U(e[1])+' · '+U(e[0]))+'</option>').join('');if([...$('eq').options].some(o=>o.value===cur))$('eq').value=cur}
+function rango(){const v=$('per').value,hoy=new Date();hoy.setHours(23,59,59);
+  if(v==='all'){const f=ROWS.reduce((a,r)=>r._f<a?r._f:a,hoy);return[f,hoy]}
+  if(v.startsWith('m:')){const[a,m]=v.slice(2).split('-');const ini=new Date(+a,m-1,1),fin=new Date(+a,+m,0,23,59,59);return[ini,fin<hoy?fin:hoy]}
+  const ini=new Date(hoy);ini.setDate(ini.getDate()-(+v)+1);ini.setHours(0,0,0);return[ini,hoy]}
+function pmCumple(prog,ini,fin){let n=0;const hoy=new Date(),L=prog.filter(p=>p._f&&p._f>=ini&&p._f<=fin&&p._f<=hoy);let ok=0;const venc=[];
+  L.forEach(p=>{const a=new Date(p._f.getTime()+VEN[0]*864e5),b=new Date(p._f.getTime()+VEN[1]*864e5+864e5-1);
+    const hit=ROWS.some(r=>r.pm_id===p.id)||ROWS.some(r=>U(r.bien)===p.bien&&/PREVENT/.test(U(r.tipo))&&!r.pm_id&&r._f>=a&&r._f<=b);
+    if(hit){ok++;n++}else if(b<hoy){venc.push(p);n++}});
+  return{n,ok,venc}}
+function kpis(rows,nEq,ini,fin){const dias=Math.max(1,Math.round((fin-ini)/864e5));const hp=nEq*dias*HPD;
+  const par=rows.reduce((a,r)=>a+num(r.horas_parada),0),corr=rows.filter(isCorr),parC=corr.reduce((a,r)=>a+num(r.horas_parada),0);
+  const dm=hp?Math.max(0,(hp-par)/hp):null;return{hp,par,dm,n:rows.length,nf:corr.length,mttr:corr.length?parC/corr.length:null,mtbf:corr.length?(hp-par)/corr.length:null,
+    prev:rows.filter(r=>/PREVENT/.test(U(r.tipo))).length,prog:rows.filter(r=>U(r.evento)==='PROGRAMADO').length,hh:rows.reduce((a,r)=>a+num(r.horas_hombre),0),blog:rows.filter(r=>U(r.backlog)==='SI').length}}
+const pct=x=>x==null?'—':(x*100).toFixed(1)+'%',h1=x=>x==null?'—':(x>=100?Math.round(x):x.toFixed(1))+' h';
+const bars=(pairs,fmt,MX)=>{if(!pairs.length)return '<p class="empty">Sin datos en este periodo.</p>';const mx=MX||Math.max(...pairs.map(p=>p[1]))||1;
+  return pairs.map(([t,v,c])=>'<div class="bar"><span class="t" title="'+esc(t)+'">'+esc(t)+'</span><span class="tr"><i style="width:'+(v/mx*100).toFixed(1)+'%'+(c?';background:'+c:'')+'"></i></span><span class="v">'+(fmt?fmt(v):v)+'</span></div>').join('')};
+const cuenta=(rows,f)=>{const m=new Map();rows.forEach(r=>{const k=U(f(r))||'SIN DATO';m.set(k,(m.get(k)||0)+1)});return[...m].sort((a,b)=>b[1]-a[1])};
+function pintar(){
+  const[ini,fin]=rango(),eq=$('eq').value,ti=$('ti').value;
+  const base=ROWS.filter(r=>(!ti||U(r.equipo)===ti)&&(!eq||U(r.bien)===eq));
+  const rows=base.filter(r=>r._f>=ini&&r._f<=fin);
+  const nEq=eq?1:Math.max(1,new Set(EQS.filter(e=>!ti||U(e[0])===ti).map(e=>U(e[1]))).size||new Set(rows.map(r=>U(r.bien))).size);
+  const k=kpis(rows,nEq,ini,fin),meta=CFG.metaDM||0.85;
+  const usados=new Set(ROWS.map(r=>r.origen_backlog).filter(Boolean)),blogR=rows.filter(r=>U(r.backlog)==='SI'),blogT=blogR.length,blp=blogR.filter(r=>!usados.has(r.id)).length;
+  const progF=PROG.filter(p=>(!ti||U(p.equipo)===ti)&&(!eq||p.bien===eq)),pc=pmCumple(progF,ini,fin);
+  const hhw=+CFG.hhSemana||Math.max(1,(CFG.tecnicos||[]).length)*48;
+  const blPend=base.filter(r=>U(r.backlog)==='SI'&&!usados.has(r.id)),blh=blPend.reduce((a,r)=>a+(num(r.backlog_hh)||4),0),bls=blh/hhw;
+  const corrAll=base.filter(isCorr).slice().sort((a,b)=>a._f-b._f),rp=corrAll.filter((r,i)=>r._f>=ini&&r._f<=fin&&corrAll.slice(0,i).some(x=>U(x.bien)===U(r.bien)&&U(x.sistema)===U(r.sistema)&&U(r.sistema)&&(r._f-x._f)/864e5<=30&&r._f>x._f));
+  const mo=rows.reduce((a,r)=>a+num(r.horas_hombre),0)*TAR;
+  const mbase=MATS.filter(m=>(!ti||m.equipo===ti)&&(!eq||m.bien===eq)),mats=mbase.filter(m=>m.f>=ini&&m.f<=fin),mc=mats.reduce((a,m)=>a+m.costo,0);
+  // periodo anterior (mismo largo) para comparar
+  const len=fin-ini,pIni=new Date(ini.getTime()-len-1),pFin=new Date(ini.getTime()-1),prow=base.filter(r=>r._f>=pIni&&r._f<=pFin);
+  const pk=kpis(prow,nEq,pIni,pFin),ppc=pmCumple(progF,pIni,pFin),pmo=prow.reduce((a,r)=>a+num(r.horas_hombre),0)*TAR,pmc=mbase.filter(m=>m.f>=pIni&&m.f<=pFin).reduce((a,m)=>a+m.costo,0);
+  const prp=corrAll.filter((r,i)=>r._f>=pIni&&r._f<=pFin&&corrAll.slice(0,i).some(x=>U(x.bien)===U(r.bien)&&U(x.sistema)===U(r.sistema)&&U(r.sistema)&&(r._f-x._f)/864e5<=30&&r._f>x._f));
+  $('cmp').textContent=prow.length?'▲▼ comparado con el periodo anterior ('+pIni.toLocaleDateString('es-PE')+' – '+pFin.toLocaleDateString('es-PE')+')':'';
+  // d: [actual, anterior, mayorEsMejor, formato]
+  const dl=(a,b,up,f)=>{if(a==null||b==null||!prow.length||!isFinite(a)||!isFinite(b))return '';const df=a-b;if(Math.abs(df)<1e-9)return '<i class="d eq">=</i>';const good=up?df>0:df<0;return '<i class="d '+(good?'up':'dn')+'">'+(df>0?'▲':'▼')+' '+f(Math.abs(df))+'</i>'};
+  const P=x=>(x*100).toFixed(1)+' pts',H=x=>(x>=100?Math.round(x):x.toFixed(1))+' h',N=x=>Math.round(x)+'',M=x=>money(x);
+  const C={
+    dm:['Disponibilidad mecánica',pct(k.dm),'Meta '+pct(meta),k.dm==null?'':k.dm>=meta?'ok':k.dm>=meta-0.05?'warn':'bad',dl(k.dm,pk.dm,1,P)],
+    mtbf:['MTBF',h1(k.mtbf),'Tiempo medio entre fallas','',dl(k.mtbf,pk.mtbf,1,H)],
+    mttr:['MTTR',h1(k.mttr),'Tiempo medio de reparación','',dl(k.mttr,pk.mttr,0,H)],
+    pm:['Cumplimiento de PM',pc.n?pct(pc.ok/pc.n):'—',pc.ok+' de '+pc.n+' PM · meta ≥ 90%',pc.n?(pc.ok/pc.n>=0.9?'ok':pc.ok/pc.n>=0.8?'warn':'bad'):'',pc.n&&ppc.n?dl(pc.ok/pc.n,ppc.ok/ppc.n,1,P):''],
+    bls:['Backlog en semanas',bls.toFixed(1),Math.round(blh)+' HH pendientes · sano: 2 a 4',bls>4?'bad':bls<2&&blh>0?'warn':bls?'ok':'',''],
+    cos:['Costo de mantenimiento',money(mc+mo),'MO '+money(mo)+' + materiales '+money(mc),'',dl(mc+mo,pmc+pmo,0,M)],
+    nf:['Fallas (correctivas)',k.nf,'en '+k.n+' OT registradas','',dl(k.nf,pk.nf,0,N)],
+    rep:['Fallas repetitivas',k.nf?pct(rp.length/k.nf):'—',rp.length+' de '+k.nf+' fallas · meta ≤ 5%',k.nf?(rp.length/k.nf<=0.05?'ok':rp.length/k.nf<=0.1?'warn':'bad'):'',k.nf&&pk.nf?dl(rp.length/k.nf,prp.length/pk.nf,0,P):''],
+    par:['Horas de parada',h1(k.par),'de '+Math.round(k.hp)+' h programadas','',dl(k.par,pk.par,0,H)],
+    prev:['% Preventivo',k.n?pct(k.prev/k.n):'—','Meta ≥ 60%',k.n?(k.prev/k.n>=0.6?'ok':'warn'):'',k.n&&pk.n?dl(k.prev/k.n,pk.prev/pk.n,1,P):''],
+    prog:['% Programado',k.n?pct(k.prog/k.n):'—','Programado vs no programado','',k.n&&pk.n?dl(k.prog/k.n,pk.prog/pk.n,1,P):''],
+    blp:['Backlog pendiente',blp,blogT+' generados · '+(blogT-blp)+' atendidos',blp?'warn':'ok',''],
+    n:['OT registradas',k.n,k.nf+' correctivas · '+k.prev+' preventivas','',dl(k.n,pk.n,1,N)],
+    cot:['Costo por OT',k.n?money((mc+mo)/k.n):'—','promedio del periodo','',k.n&&pk.n?dl((mc+mo)/k.n,(pmc+pmo)/pk.n,0,M):''],
+    mat:['Costo de materiales',money(mc),mats.length+' consumos','',dl(mc,pmc,0,M)],
+    mo:['Costo de mano de obra',money(mo),Math.round(mo/(TAR||1))+' HH × '+MON+' '+TAR,'',dl(mo,pmo,0,M)]};
+  const card=k2=>{const[t,v,s,c,dd]=C[k2];return '<div class="k '+c+'"><small>'+t+'</small><b>'+v+'</b>'+(dd?'<em class="dl">'+dd+'</em>':'')+'<span>'+s+'</span></div>'};
+  $('kRes').innerHTML=['dm','mtbf','mttr','pm','bls','cos'].map(card).join('');
+  $('kCon').innerHTML=['nf','rep','par','dm'].map(card).join('');
+  $('kPla').innerHTML=['pm','prev','prog','blp','bls','n'].map(card).join('');
+  $('kCos').innerHTML=['cos','cot','mat','mo'].map(card).join('');
+  // tendencia mensual
+  const ms=[...new Set(base.map(r=>ym(r._f)))].sort().slice(-6);
+  $('trend').innerHTML=ms.length?'<div class="cols">'+ms.map(m=>{const[a,b]=m.split('-');const i=new Date(+a,b-1,1),f=new Date(+a,+b,0,23,59,59),now=new Date();const kk=kpis(base.filter(r=>ym(r._f)===m),nEq,i,f<now?f:now);
+    const v=kk.dm??0;return '<div><b>'+(v*100).toFixed(0)+'%</b><i style="height:'+Math.max(4,v*100)+'%;background:'+(v>=meta?'var(--ok)':v>=meta-0.05?'var(--warn)':'var(--bad)')+'"></i>'+ymTxt(m).slice(0,3)+'</div>'}).join('')+'</div>':'<p class="empty">Sin datos.</p>';
+  $('tipos').innerHTML=bars(cuenta(rows,r=>r.tipo));
+  $('sist').innerHTML=bars(cuenta(rows.filter(isCorr),r=>r.sistema).slice(0,8));
+  $('modos').innerHTML=bars(cuenta(rows.filter(isCorr).filter(r=>r.modo_falla),r=>r.modo_falla).slice(0,6));
+  // equipos con menor DM
+  const dias=Math.max(1,Math.round((fin-ini)/864e5)),hp=dias*HPD,pe=new Map();rows.forEach(r=>{const b=U(r.bien);pe.set(b,(pe.get(b)||0)+num(r.horas_parada))});
+  $('peor').innerHTML=bars([...pe].map(([b,p])=>[b,Math.max(0,(hp-p)/hp)*100]).sort((a,b)=>a[1]-b[1]).slice(0,8).map(([b,v])=>[b,v,v>=meta*100?'var(--ok)':v>=meta*100-5?'var(--warn)':'var(--bad)']),v=>v.toFixed(1)+'%',100);
+  const col={ALTA:'var(--bad)',MEDIA:'var(--warn)',BAJA:'var(--ok)'};
+  $('blog').innerHTML=bars(cuenta(blPend,r=>r.prioridad).map(([p,v])=>[p,v,col[p]]));
+  const hh=new Map();rows.forEach(r=>{const t=U(r.tipo)||'SIN DATO';hh.set(t,(hh.get(t)||0)+num(r.horas_hombre))});
+  $('hh').innerHTML=bars([...hh].sort((a,b)=>b[1]-a[1]),v=>Math.round(v)+' h');
+  const pms=[...new Set(progF.filter(p=>p._f<=new Date()).map(p=>ym(p._f)))].sort().slice(-6);
+  $('pmm').innerHTML=pms.length?'<div class="cols">'+pms.map(x=>{const[a,b]=x.split('-');const c=pmCumple(progF,new Date(+a,b-1,1),new Date(+a,+b,0,23,59,59));const v=c.n?c.ok/c.n:0;if(!c.n)return '<div><b>—</b><i style="height:0"></i>'+ymTxt(x).slice(0,3)+'</div>';
+    return '<div><b>'+(v*100).toFixed(0)+'%</b><i style="height:'+Math.max(4,v*100)+'%;background:'+(v>=0.9?'var(--ok)':v>=0.8?'var(--warn)':'var(--bad)')+'"></i>'+ymTxt(x).slice(0,3)+'</div>'}).join('')+'</div>':'<p class="empty">Sin programa de PM cargado.</p>';
+  $('pmv').innerHTML=pc.venc.length?'<table><tr><th>Equipo</th><th>PM</th><th class="n">Programado</th></tr>'+pc.venc.sort((a,b)=>a._f-b._f).slice(0,8).map(p=>'<tr><td>'+esc(p.bien)+'</td><td>'+esc(p.pm)+'</td><td class="n">'+p._f.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+'</td></tr>').join('')+'</table>'+(pc.venc.length>8?'<p class="empty">… y '+(pc.venc.length-8)+' más</p>':''):'<p class="empty">Ningún PM vencido en este periodo. 👍</p>';
+  const cm=[...new Set(base.map(r=>ym(r._f)).concat(mbase.map(m=>ym(m.f))))].sort().slice(-6);
+  const cv=cm.map(x=>{const mt=mbase.filter(m=>ym(m.f)===x).reduce((a,m)=>a+m.costo,0),mo2=base.filter(r=>ym(r._f)===x).reduce((a,r)=>a+num(r.horas_hombre),0)*TAR;return[x,mt,mo2]}),cmx=Math.max(1,...cv.map(v=>v[1]+v[2]));
+  $('ctm').innerHTML=cv.length?'<div class="cols">'+cv.map(([x,mt,mo2])=>{const v=mt+mo2;return '<div><b>'+(v>=1000?(v/1000).toFixed(1)+'k':Math.round(v))+'</b><span style="display:flex;flex-direction:column;width:100%;max-width:38px;height:'+Math.max(3,v/cmx*100)+'%"><i style="flex:'+mo2+';background:var(--warn);border-radius:5px 5px 0 0"></i><i style="flex:'+mt+';border-radius:0"></i></span>'+ymTxt(x).slice(0,3)+'</div>'}).join('')+'</div><p class="empty" style="margin:6px 0 0"><span style="color:var(--warn)">■</span> Mano de obra (HH × '+MON+' '+TAR+') &nbsp; <span style="color:var(--teal)">■</span> Materiales · en '+MON+'</p>':'<p class="empty">Sin datos.</p>';
+  const rg=cuenta(rp,r=>U(r.bien)+' · '+U(r.sistema));
+  $('rep').innerHTML=rp.length?bars(rg.slice(0,8)):'<p class="empty">Sin fallas repetitivas en este periodo. 👍</p>';
+  const tm=new Map();mats.forEach(m=>{const o=tm.get(m.mat)||{c:0,q:0,u:m.und};o.c+=m.costo;o.q+=m.can;tm.set(m.mat,o)});
+  $('mtop').innerHTML=tm.size?'<table><tr><th>Material</th><th class="n">Cant.</th><th class="n">Costo</th></tr>'+[...tm].sort((a,b)=>b[1].c-a[1].c||b[1].q-a[1].q).slice(0,8).map(([n,o])=>'<tr><td>'+esc(n)+'</td><td class="n">'+(Math.round(o.q*10)/10)+' '+esc(o.u)+'</td><td class="n">'+(o.c?money(o.c):'—')+'</td></tr>').join('')+'</table>':'<p class="empty">Sin consumos en este periodo.</p>';
+  const ce=new Map();mats.forEach(m=>ce.set(m.bien,(ce.get(m.bien)||0)+m.costo));
+  $('meq').innerHTML=bars([...ce].filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,8),money);
+  LAST=rows;ots();
+}
+let LAST=[];
+function ots(){const q=U($('q').value),L=LAST.filter(r=>!q||[r.bien,r.equipo,r.trabajo,r.tipo,r.sistema,r.componente].some(x=>U(x).includes(q))).sort((a,b)=>b._f-a._f);
+  $('ult').innerHTML=L.length?'<p class="empty" style="margin:0 0 6px">'+L.length+' OT'+(L.length>60?' · se muestran las 60 más recientes':'')+'</p><table><tr><th>Fecha</th><th>Equipo</th><th>Trabajo</th><th class="n">Parada</th></tr>'+L.slice(0,60).map(r=>'<tr><td>'+r._f.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+'</td><td>'+esc(U(r.bien))+'<br><small style="color:var(--mut)">'+esc(U(r.tipo))+'</small></td><td>'+esc(U(r.trabajo))+'</td><td class="n">'+h1(num(r.horas_parada))+'</td></tr>').join('')+'</table>':'<p class="empty">Sin OT para mostrar.</p>'}
+$('q').oninput=ots;
+$('secs').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;$('secs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==b.dataset.s);window.scrollTo({top:0})};
+$('per').onchange=pintar;$('eq').onchange=pintar;$('ti').onchange=()=>{fillEq();pintar()};
+cargar();
+}
+</script>
+</body>
+</html>
