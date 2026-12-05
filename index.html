@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.3</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.4</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -330,10 +330,10 @@ $('grid').addEventListener('click',e=>{
   else{const j=a==='l'?i-1:i+1;[photos[i],photos[j]]=[photos[j],photos[i]]}
   render();
 });
-function addFiles(list){
+async function addFiles(list){
   const imgs=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
   const room=MAX-photos.length;
-  imgs.slice(0,room).forEach(f=>photos.push({id:++uid,file:f,url:URL.createObjectURL(f)}));
+  for(const f of imgs.slice(0,room)){let b=f;try{b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'})}catch(e){}photos.push({id:++uid,file:b,url:URL.createObjectURL(b)})}
   if(imgs.length>room)msg('Solo se agregaron '+room+'. El máximo es '+MAX+' fotos.',true);else msg(photos.length+' foto(s) listas.');
   render();
 }
@@ -355,11 +355,12 @@ const fdate=v=>{if(!v)return'';const[a,m,d]=v.split('-');return d+'/'+m+'/'+a};
 function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=url})}
 const PW=595.28,PH=841.89,MX=48,TOP=74,BOT=800,GX=22,GY=16;
 const CW=(PW-2*MX-GX)/2,CH=(BOT-TOP-2*GY)/3,SC=3;
-async function cellJpg(url){
-  const im=await loadImg(url);
+const fileUrl=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+async function cellJpg(url,file){
+  let im;try{im=await loadImg(url)}catch(e){if(!file)throw e;try{im=await createImageBitmap(file)}catch(e2){im=await loadImg(await fileUrl(file))}}
   const w=Math.round(CW*SC),h=Math.round(CH*SC),c=document.createElement('canvas');c.width=w;c.height=h;
   const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
-  const iw=im.naturalWidth,ih=im.naturalHeight,s=mode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);
+  const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=mode==='cover'?Math.max(w/iw,h/ih):Math.min(w/iw,h/ih);
   const dw=iw*s,dh=ih*s;x.imageSmoothingQuality='high';x.drawImage(im,(w-dw)/2,(h-dh)/2,dw,dh);
   const d=c.toDataURL('image/jpeg',0.82);c.width=c.height=0;return d;
 }
@@ -450,14 +451,14 @@ $('gen').onclick=async()=>{
       const k=i%PER;
       if(k===0){doc.addPage('a4','p');photoHeader(doc,i/PER+1,n)}
       msg('Procesando foto '+(i+1)+' de '+photos.length+'…');
-      try{const d=await cellJpg(photos[i].url);doc.addImage(d,'JPEG',MX+(k%2)*(CW+GX),TOP+Math.floor(k/2)*(CH+GY),CW,CH,undefined,'FAST')}catch(e){bad++}
+      try{const d=await cellJpg(photos[i].url,photos[i].file);doc.addImage(d,'JPEG',MX+(k%2)*(CW+GX),TOP+Math.floor(k/2)*(CH+GY),CW,CH,undefined,'FAST')}catch(e){bad++;window._fotoErr=String(e&&e.message||e).slice(0,60)}
       bar.style.width=((i+1)/photos.length*100)+'%';
       if(i%4===3)await new Promise(r=>setTimeout(r,0));
     }
     const blob=doc.output('blob'),mb=(blob.size/1048576).toFixed(1);
     remember();lastPdf={blob,name};bajar();
     $('share').hidden=!canShare(blob,name);$('again').hidden=false;
-    const base='PDF listo: '+name+' ('+mb+' MB)'+(bad?' · '+bad+' foto(s) no se pudieron leer':'');
+    const base='PDF listo: '+name+' ('+mb+' MB)'+(bad?' · '+bad+' foto(s) no se pudieron leer ('+(window._fotoErr||'?')+')':'');
     if(BK==='demo'||!SHEET_URL){const rec=record(v,photos.length,name);const db=localDB().filter(x=>x.id!==rec.id);db.push(rec);store.set('ot_db',JSON.stringify(db));origen=null;setTimeout(blUpd,100);msg(base+(BK==='demo'?' · Modo demo: guardada en este celular (ver 📊 KPIs).':' · Falta configurar la base de datos en config.js.'),!!bad)}
     else{msg(base+' · Guardando en Excel…');
       const rec=record(v,photos.length,name);let pdf='';
