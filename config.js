@@ -20,7 +20,7 @@ window.CFG = {
   // --- Para los KPIs ---
   horasDia: 10,                        // horas programadas por día de cada equipo (para DM y MTBF)
   metaDM: 0.85,                        // meta de disponibilidad mecánica
-  tarifaHH: 35,                        // costo de 1 hora hombre (para el costo de mano de obra)
+  tarifaHH: 0,                         // costo de 1 hora hombre (para el costo de mano de obra)
   hhSemana: 0,                         // HH disponibles por semana del taller (0 = técnicos × 48 h)
   ventanaPM: [-3, 7],                  // un PM se cuenta cumplido si se hace entre 3 días antes y 7 días después
   // Programa de preventivos: en la base va en la hoja PROGRAMA (CODIGO, PM, FECHA).
@@ -57,23 +57,7 @@ window.CFG = {
   // [descripción, unidad, N° de parte, precio unitario]. Si un material no está aquí, igual se registra (sin costo).
   moneda: 'S/',
   unidades: ['UND', 'GLN', 'LT', 'KG', 'M', 'M2', 'PAR', 'JGO', 'KIT', 'CJA', 'RLL', 'BLS', 'PZA'],
-  materiales: [
-    ['ACEITE MOTOR 15W40', 'GLN', '', 85],
-    ['ACEITE HIDRAULICO ISO 68', 'GLN', '', 70],
-    ['ACEITE TRANSMISION 30W', 'GLN', '', 80],
-    ['GRASA MULTIPROPOSITO EP2', 'KG', '', 22],
-    ['REFRIGERANTE 50/50', 'GLN', '', 45],
-    ['FILTRO DE ACEITE MOTOR', 'UND', '1R-0750', 95],
-    ['FILTRO DE COMBUSTIBLE', 'UND', '1R-0762', 110],
-    ['FILTRO DE AIRE PRIMARIO', 'UND', '6I-2501', 240],
-    ['FILTRO HIDRAULICO', 'UND', '1G-8878', 180],
-    ['TRAPO INDUSTRIAL', 'KG', '', 8],
-    ['DESENGRASANTE', 'GLN', '', 35],
-    ['BOMBA DE AGUA', 'UND', '', 1450],
-    ['FAJA DEL ALTERNADOR', 'UND', '', 120],
-    ['MANGUERA HIDRAULICA 1/2"', 'M', '', 65],
-    ['PASTILLAS DE FRENO', 'JGO', '', 380]
-  ],
+  materiales: [],
 
   // --- Equipos (si la base no tiene hoja MASTER, se usa esta lista) ---
   // [equipo, N° de bien / código, placa, serie, marca, modelo]
