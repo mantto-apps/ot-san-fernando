@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.2</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.3</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -508,12 +508,12 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&!$('equipo').value){$('equipo').value=r[0];saveDraft()}});
 const NM=x=>U(x).split(' – ')[0];
-function supRender(){const sel=$('supSel');if(!sel)return;const cur=U($('sup').value),L=(CFG.supervisores||[]).map(U);if(cur&&!L.includes(cur))L.push(cur);
+function supRender(){const sel=$('supSel');if(!sel)return;let cur=U($('sup').value);const L=(CFG.supervisores||[]).map(U);const m=L.find(x=>NM(x)===NM(cur));if(cur&&m&&m!==cur){cur=m;$('sup').value=m;saveDraft()}if(cur&&!L.includes(cur))L.push(cur);
   sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
 $('supSel').addEventListener('change',()=>{$('sup').value=$('supSel').value;$('sup').classList.remove('bad');saveDraft();upd()});
 let TR=null;const TOPT=()=>(CFG.tecnicos||[]).map(t=>U(t[0])+(t[1]?' – '+U(t[1]):''));
 function trabSync(){$('trab').value=TR.filter(Boolean).join('\n');saveDraft();upd()}
-function trabRender(reset){if(reset||!TR){TR=$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean);if(!TR.length)TR=['']}
+function trabRender(reset){if(reset||!TR){const O0=TOPT();TR=[];$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean).forEach(x=>{const m=O0.find(o=>NM(o)===NM(x))||x;if(!TR.some(t=>NM(t)===NM(m)))TR.push(m)});if(!TR.length)TR=[''];if(TR.filter(Boolean).join('\n')!==$('trab').value){$('trab').value=TR.filter(Boolean).join('\n');saveDraft()}}
   const box=$('trabSel');box.innerHTML='';const O=TOPT();
   TR.forEach((v,i)=>{const row=document.createElement('div');row.className='tsel';const sel=document.createElement('select');
     const opts=O.slice();if(v&&!opts.includes(v))opts.push(v);
