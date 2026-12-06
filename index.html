@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.5.4</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.6</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -466,7 +466,8 @@ $('gen').onclick=async()=>{
       const ok=await send({...rec,pdf});
       origen=null;setTimeout(blUpd,100);
       if(!ok)queue(rec);else store.set('ot_queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
-      msg(base+(ok?' · ✓ Guardado en Excel':' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
+      let fmsg='';if(ok&&photos.length&&CFG.fotosSueltas){msg(base+' · ✓ Guardado en Excel · Subiendo fotos…');const r=await subirFotos(name.replace(/\.pdf$/i,''),v.bien);fmsg=r===photos.length?' · ✓ '+r+' foto(s) en Drive':' · Fotos subidas: '+r+' de '+photos.length+' (sin señal)'}
+      msg(base+(ok?' · ✓ Guardado en Excel'+fmsg:' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
     }
   }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
   finally{busy=false;$('prog').style.display='none';bar.style.width='0';upd()}
@@ -480,6 +481,15 @@ function record(v,nf,name){
     inicio_parada:$('pini').value.replace('T',' '),fin_parada:$('pfin').value.replace('T',' '),horas_parada:c.par,horas_hombre:hh,backlog:v.blog,backlog_desc:v.blog==='SI'?v.blogd:'',backlog_hh:v.blog==='SI'?(+$('blhh').value||''):'',pm_id:$('pm').value,prioridad:v.prio,n_fotos:nf,archivo:name,
     repuestos:reps.filter(r=>U(r.des)).map(r=>{const m=catFind(r.des,r.par),pu=m?+m[3]||0:0;return{descripcion:U(r.des),unidad:U(r.und),cantidad:+r.can||0,n_parte:U(r.par),precio:pu,costo:Math.round(pu*(+r.can||0)*100)/100}})};
 }
+async function fotoJpg(p,max){let im;try{im=await loadImg(p.url)}catch(e){try{im=await createImageBitmap(p.file)}catch(e2){im=await loadImg(await fileUrl(p.file))}}
+  const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=Math.min(1,max/Math.max(iw,ih)),c=document.createElement('canvas');c.width=Math.round(iw*k);c.height=Math.round(ih*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);const d=c.toDataURL('image/jpeg',0.8);c.width=c.height=0;return d.split(',')[1]}
+async function subirFotos(carpeta,bien){let okN=0;const pref=clean(U(bien||'OT'))||'OT';
+  for(let i=0;i<photos.length;i+=3){const fotos=[];
+    for(let j=i;j<Math.min(i+3,photos.length);j++){try{fotos.push({n:pref+'_'+String(j+1).padStart(3,'0')+'.jpg',b64:await fotoJpg(photos[j],1600)})}catch(e){}}
+    if(!fotos.length)continue;
+    for(let t=0;t<2;t++){if(await send({accion:'fotos',id:otId,carpeta,fotos})){okN+=fotos.length;break}}}
+  return okN}
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>r('');f.readAsDataURL(blob)});
 async function send(data){
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});const j=await r.json();return !!(j&&j.ok)}catch(e){return false}
