@@ -18,9 +18,9 @@ window.CFG = {
   backend: { tipo: 'google', url: 'https://script.google.com/macros/s/AKfycbxZIhzkbTOnZE0Cb-4hd5YdLIYFV-SHdjRZvobhFPjo8ZMjsfBZCbztbzhW51ImA6_k/exec' },
 
   // --- Para los KPIs ---
-  horasDia: 10,                        // horas programadas por día de cada equipo (para DM y MTBF)
+  horasDia: 8,                         // horas programadas por día de cada equipo (para DM y MTBF)
   metaDM: 0.85,                        // meta de disponibilidad mecánica
-  tarifaHH: 0,                         // costo de 1 hora hombre (para el costo de mano de obra)
+  tarifaHH: 14.58,                        // costo de 1 hora hombre (para el costo de mano de obra)
   hhSemana: 0,                         // HH disponibles por semana del taller (0 = técnicos × 48 h)
   ventanaPM: [-3, 7],                  // un PM se cuenta cumplido si se hace entre 3 días antes y 7 días después
   // Programa de preventivos: en la base va en la hoja PROGRAMA (CODIGO, PM, FECHA).
