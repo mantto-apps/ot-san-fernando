@@ -55,7 +55,7 @@ window.CFG = {
 
   // --- Materiales: catálogo con precio para el costeo ---
   // [descripción, unidad, N° de parte, precio unitario]. Si un material no está aquí, igual se registra (sin costo).
-  moneda: 'S/',
+  moneda: 'US$',
   unidades: ['UND', 'GLN', 'LT', 'KG', 'M', 'M2', 'PAR', 'JGO', 'KIT', 'CJA', 'RLL', 'BLS', 'PZA'],
   materiales: [],
 
