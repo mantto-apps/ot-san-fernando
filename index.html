@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.11</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.11.1</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -274,7 +274,9 @@ function remember(){const h=hist();for(const k of HIST){const v=$(k).value.trim(
 
 const U=s=>(s||'').trim().toUpperCase();
 const clean=s=>s.replace(/[\\/:*?"<>|]+/g,'-').trim();
-function fname(){const b=clean(U($('bien').value)),t=clean(U($('trabajo').value)).replace(/\s+/g,'_');return ([b,t].filter(Boolean).join('_')||'ORDEN_DE_TRABAJO')+'.pdf'}
+function fname(){const b=clean(U($('bien').value)),t=clean(U($('trabajo').value)).replace(/\s+/g,'_').slice(0,45).replace(/_+$/,'');
+  const f=$('fini').value?$('fini').value.split('-').reverse().join('-'):'';const h=String($('horo').value||'').replace(/[^\d.]/g,'');const u=U($('unidad').value||'').replace(/[^A-Z]/g,'');
+  return ([b,f,h?h+(u||''):'',t].filter(Boolean).join('_')||'ORDEN_DE_TRABAJO')+'.pdf'}
 function upd(){
   $('fn').textContent=fname();
   $('cnt').textContent=photos.length+' / '+MAX;
