@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.1</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.2</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -113,7 +113,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <div class="g">
       <div class="full"><label for="trabajo">Trabajo realizado <b>*</b></label><input type="text" id="trabajo" list="l_trabajo" placeholder="ENGRASE GENERAL AL EQUIPO"></div>
       <div><label for="ot">N° de OT</label><input type="text" id="ot" inputmode="numeric" placeholder="7920413"></div>
-      <div><label for="estado">Estado de OT</label><select id="estado"><option>Creada</option><option>En proceso</option><option>Completada</option><option>Cerrada</option></select></div>
+      <div><label for="estado">Estado de OT</label><select id="estado"><option>Creada</option><option>En proceso</option><option>Completada</option><option selected>Cerrada</option></select></div>
       <div><label for="equipo">Equipo</label><input type="text" id="equipo" list="l_equipo" hidden><select id="eqSel"></select></div>
       <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" hidden><select id="bienSel"></select></div>
       <div><label for="tipo">Tipo de mantenimiento</label><select id="tipo"></select></div>
@@ -346,7 +346,7 @@ $('mCover').onclick=()=>setMode('cover');$('mFit').onclick=()=>setMode('fit');
 // nueva OT
 $('nueva').onclick=()=>$('dlg').classList.add('on');
 $('dNo').onclick=()=>$('dlg').classList.remove('on');
-$('dSi').onclick=()=>{store.del('ot_draft');for(const k of F){const el=$(k);el.value=el.tagName==='SELECT'?el.options[0].value:''}
+$('dSi').onclick=()=>{store.del('ot_draft');for(const k of F){const el=$(k);el.value=el.tagName==='SELECT'?([...el.options].find(o=>o.defaultSelected)||el.options[0]).value:''}
   $('fini').value=$('ffin').value=today();reps=[];origen=null;otId=newId();renderReps();blUpd();pmUpd();ctrlUpd();saveDraft();sigs.sg1.clear();sigs.sg2.clear();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];lastPdf=null;$('share').hidden=$('again').hidden=true;
   $('dlg').classList.remove('on');render();msg('OT nueva lista para llenar.');scrollTo(0,0)};
 
