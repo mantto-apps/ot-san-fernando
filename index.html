@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.2</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.3</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -524,7 +524,7 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&U($('equipo').value)!==U(r[0])){$('equipo').value=U(r[0]);saveDraft()}});
 function eqRender(){const m=EQ(),eq=U($('equipo').value),bi=U($('bien').value),o=(v,t,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(t)+'</option>';
   const tipos=[...new Set(m.map(r=>U(r[0])).filter(Boolean))].sort();if(eq&&!tipos.includes(eq))tipos.push(eq);
-  $('eqSel').innerHTML=o('','— Todos los equipos —',!eq)+tipos.map(t=>o(t,t+' ('+m.filter(r=>U(r[0])===t).length+')',t===eq)).join('');
+  $('eqSel').innerHTML=o('','— Todos los equipos —',!eq)+tipos.map(t=>o(t,t+' ('+String(m.filter(r=>U(r[0])===t).length).padStart(2,'0')+' UND)',t===eq)).join('');
   const L=m.filter(r=>!eq||U(r[0])===eq);if(bi&&!L.some(r=>U(r[1])===bi))L.push([eq,bi]);
   $('bienSel').innerHTML=o('','— Elegir código —',!bi)+L.map(r=>o(U(r[1]),U(r[1])+' · '+[(eq?'':U(r[0])),U(r[4]||''),U(r[5]||''),U(r[2]||'')].filter(x=>x&&x!=='-').join(' · '),U(r[1])===bi)).join('')}
 $('eqSel').addEventListener('change',()=>{const eq=$('eqSel').value;$('equipo').value=eq;const L=EQ().filter(r=>U(r[0])===eq);
