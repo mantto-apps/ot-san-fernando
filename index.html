@@ -31,6 +31,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .tabs button[aria-selected=true]{color:var(--teal);border-bottom-color:var(--teal)}
 #vKpi{display:none}#vKpi iframe{display:block;width:100%;border:0;height:calc(100vh - 52px)}
 body.kpi main,body.kpi .bar{display:none}body.kpi #vKpi{display:block}
+#vBl{display:none}body.blt main,body.blt .bar{display:none}body.blt #vBl{display:block}
+#blDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-left:6px;vertical-align:middle}#blDot[hidden]{display:none}
+.bli .ba{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}.bli .ba button{min-height:40px;padding:0 14px;flex:0 0 auto;white-space:nowrap}
+.pA{color:#c62828;font-weight:700}.pM{color:#c98a00;font-weight:700}.pB{color:#1e8e4e;font-weight:700}
 .brand button{margin-left:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
 main{max-width:860px;margin:0 auto;padding:16px max(4vw,14px) 150px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
@@ -103,9 +107,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.7</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.9</small></p>
 </header>
-<nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
+<nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
   <section class="card">
     <div class="blb" id="blb" hidden><span id="blbT"></span><button class="btn" type="button" id="blbB">Ver</button></div>
@@ -199,6 +203,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     <div class="fname">Archivo: <b id="fn">—</b></div>
   </section>
 </main>
+<section id="vBl"><div class="card" style="margin:12px max(4vw,12px)"><h2 style="margin-top:0">Backlog pendiente</h2><p class="hint">Trabajos pendientes registrados por los mecánicos, ordenados por prioridad. Toca <b>Atender</b> para crear su OT con los datos ya llenos; al generarla, el backlog se cierra solo.</p><div id="blPage"><p class="hint">Cargando…</p></div></div></section>
 <section id="vKpi"><iframe id="kf" title="KPIs de mantenimiento"></iframe></section>
 <div class="bar"><div class="in">
   <div class="prog" id="prog"><i></i></div>
@@ -571,7 +576,7 @@ const fl=CFG.firmas||['TRABAJADOR','SUPERVISOR / CAPATAZ'];$('fl1').textContent=
 // ---------- backlog pendiente -> OT ----------
 async function blRows(){let rows=localDB();
   if(BK!=='demo'&&SHEET_URL){try{if(navigator.onLine){const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();if(j&&j.ok){store.set('ot_dash_cache',JSON.stringify(j.rows||[]));store.set('ot_dash_mats',JSON.stringify(j.mats||[]));store.set('ot_prog',JSON.stringify(j.prog||[]))}}}catch(e){}
-    try{rows=JSON.parse(store.get('ot_dash_cache')||'[]').map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};return{id:g('ID'),bien:g('CODIGO EQUIPO')||g('N° BIEN'),equipo:g('EQUIPO'),backlog:g('GENERA BACKLOG'),backlog_desc:g('DESCRIPCION BACKLOG'),prioridad:g('PRIORIDAD'),fecha_inicio:g('FECHA INICIO'),trabajo:g('TRABAJO REALIZADO'),frente:g('FRENTE'),origen_backlog:g('ORIGEN BACKLOG')}}).concat(pend())}catch(e){}}
+    try{rows=JSON.parse(store.get('ot_dash_cache')||'[]').map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};return{id:g('ID'),bien:g('CODIGO EQUIPO')||g('N° BIEN'),equipo:g('EQUIPO'),backlog:g('GENERA BACKLOG'),backlog_desc:g('DESCRIPCION BACKLOG'),prioridad:g('PRIORIDAD'),fecha_inicio:g('FECHA INICIO'),trabajo:g('TRABAJO REALIZADO'),frente:g('FRENTE'),backlog_hh:g('HH ESTIMADAS BACKLOG'),origen_backlog:g('ORIGEN BACKLOG')}}).concat(pend())}catch(e){}}
   const usados=new Set(rows.map(r=>r.origen_backlog).filter(Boolean));
   return rows.filter(r=>U(r.backlog)==='SI'&&!usados.has(r.id)&&r.id!==otId)}
 let BL=[];
@@ -583,7 +588,7 @@ function pmUpd(){const prev=/PREVENT/.test(U($('tipo').value)),b=U($('bien').val
   if(cur&&[...$('pm').options].some(o=>o.value===cur))$('pm').value=cur;else if(prev){const ref=new Date($('fini').value||today()).getTime();const c=L.map(p=>[p,Math.abs(new Date(p.fecha).getTime()-ref)/864e5]).filter(x=>x[1]<=30).sort((a,b)=>a[1]-b[1])[0];if(c)$('pm').value=c[0].id}
   $('pmBox').hidden=!(prev&&L.length)}
 $('tipo').addEventListener('change',pmUpd);$('bien').addEventListener('change',pmUpd);
-async function blUpd(){BL=await blRows();if(typeof pmUpd==='function')pmUpd();$('blb').hidden=!BL.length||!!origen;$('blbT').textContent='⚠️ '+BL.length+' backlog pendiente'+(BL.length>1?'s':'')+' por atender';
+async function blUpd(){BL=await blRows();$('blDot').hidden=!BL.length;if(document.body.classList.contains('blt'))blPage();if(typeof pmUpd==='function')pmUpd();$('blb').hidden=!BL.length||!!origen;$('blbT').textContent='⚠️ '+BL.length+' backlog pendiente'+(BL.length>1?'s':'')+' por atender';
   $('blo').hidden=!origen;if(origen)$('bloT').textContent='OT para atender el backlog de '+origen.bien+': '+origen.desc}
 const PR={ALTA:0,MEDIA:1,BAJA:2};
 $('blbB').onclick=()=>{$('bll').innerHTML=BL.slice().sort((a,b)=>(PR[U(a.prioridad)]??3)-(PR[U(b.prioridad)]??3)).map(r=>'<div class="bli" data-bl="'+esc(r.id)+'"><b>'+esc(U(r.bien)+' · '+U(r.equipo))+'</b>'+esc(U(r.backlog_desc)||'(SIN DESCRIPCIÓN)')+'<br><small>Prioridad '+esc(U(r.prioridad)||'—')+' · desde '+esc(String(r.fecha_inicio).slice(0,10))+'</small></div>').join('');$('bdlg').classList.add('on')};
@@ -593,9 +598,12 @@ $('bll').addEventListener('click',e=>{const d=e.target.closest('[data-bl]');if(!
   if(!$('trabajo').value)$('trabajo').value=U(r.backlog_desc).slice(0,80);$('prio').value=U(r.prioridad)||'MEDIA';$('tipo').value=[...$('tipo').options].some(o=>o.value==='CORRECTIVO')?'CORRECTIVO':$('tipo').value;$('prog').value='PROGRAMADO';
   saveDraft();$('bdlg').classList.remove('on');blUpd();msg('OT creada desde el backlog. Completa los datos del trabajo realizado.')});
 $('bloX').onclick=()=>{origen=null;saveDraft();blUpd()};
-function tab(k){const kp=k==='kpi';document.body.classList.toggle('kpi',kp);$('tOt').setAttribute('aria-selected',!kp);$('tKpi').setAttribute('aria-selected',kp);
-  if(kp){$('kf').src='dashboard.html?embed=1&t='+Date.now();$('tKpi').scrollIntoView({block:'start'})}history.replaceState(null,'',kp?'#kpis':'#')}
-$('tOt').onclick=()=>tab('ot');$('tKpi').onclick=()=>tab('kpi');if(location.hash==='#kpis')setTimeout(()=>tab('kpi'),0);
+function tab(k){const kp=k==='kpi',bt=k==='bl';document.body.classList.toggle('kpi',kp);document.body.classList.toggle('blt',bt);$('tOt').setAttribute('aria-selected',k==='ot');$('tKpi').setAttribute('aria-selected',kp);$('tBl').setAttribute('aria-selected',bt);
+  if(kp){$('kf').src='dashboard.html?embed=1&t='+Date.now();$('tKpi').scrollIntoView({block:'start'})}if(bt){blPage();blUpd().then(blPage);scrollTo(0,0)}history.replaceState(null,'',kp?'#kpis':bt?'#backlog':'#')}
+function blPage(){const L=BL.slice().sort((a,b)=>(PR[U(a.prioridad)]??3)-(PR[U(b.prioridad)]??3));const cls={ALTA:'pA',MEDIA:'pM',BAJA:'pB'};
+  $('blPage').innerHTML=L.length?L.map(r=>{const f=r.fecha_inicio?String(r.fecha_inicio).slice(0,10):'';return '<div class="bli" data-bp="'+esc(r.id)+'"><b>'+esc(U(r.bien)+' · '+U(r.equipo))+'</b>'+esc(U(r.backlog_desc)||'(SIN DESCRIPCIÓN)')+'<div class="ba"><small>Prioridad <span class="'+(cls[U(r.prioridad)]||'')+'">'+esc(U(r.prioridad)||'—')+'</span>'+(r.backlog_hh?' · '+esc(r.backlog_hh)+' HH est.':'')+(f?' · desde '+esc(f):'')+(r.frente?' · '+esc(U(r.frente)):'')+'</small><button type="button" class="btn" data-bp="'+esc(r.id)+'">Atender</button></div></div>'}).join(''):'<p class="hint">✅ No hay backlog pendiente.</p>'}
+$('blPage').addEventListener('click',e=>{const b=e.target.closest('button[data-bp]');if(!b)return;tab('ot');const it=document.createElement('div');it.dataset.bl=b.dataset.bp;$('bll').innerHTML='';$('bll').appendChild(it);it.click()});
+$('tOt').onclick=()=>tab('ot');$('tKpi').onclick=()=>tab('kpi');$('tBl').onclick=()=>tab('bl');if(location.hash==='#kpis')setTimeout(()=>tab('kpi'),0);if(location.hash==='#backlog')setTimeout(()=>tab('bl'),600);
 loadDraft();fillLists();fillCfg();compList();blUpd();pmUpd();$('l_mat').innerHTML=CAT().map(m=>'<option value="'+esc(m[0])+'">'+esc((m[1]||'')+(m[2]?' · '+m[2]:''))+'</option>').join('');render();setTimeout(()=>{flush();syncMaster()},1500);
 }
 </script>
