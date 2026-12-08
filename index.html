@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.1</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -166,7 +166,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="ccat">Causa raíz</label><select id="ccat"></select></div>
       <div><label for="pini">Inicio de parada del equipo</label><input type="datetime-local" id="pini"></div>
       <div><label for="pfin">Equipo liberado</label><input type="datetime-local" id="pfin"></div>
-      <div><label for="hh">Horas hombre</label><input type="number" id="hh" inputmode="decimal" step="0.5" min="0"></div>
+      <div><label for="hh">Horas hombre (automático)</label><input type="number" id="hh" inputmode="decimal" step="0.5" min="0" readonly tabindex="-1" style="background:var(--line);opacity:.85"></div>
       <div class="full"><p class="hint" id="calc" style="margin:0"></p></div>
       <div><label for="blog">¿Genera backlog?</label><select id="blog"><option>NO</option><option>SI</option></select></div>
       <div><label for="prio">Prioridad</label><select id="prio"><option>MEDIA</option><option>ALTA</option><option>BAJA</option></select></div>
@@ -286,7 +286,7 @@ function ctrlUpd(){
   const c=calc(),t=[];
   if(c.dur!=null)t.push('Duración de la tarea: '+c.dur+' h');
   if(c.par!=null)t.push('Horas de parada: '+c.par+' h');
-  if(c.hhSug!=null&&!$('hh').value)t.push('HH sugeridas: '+c.hhSug+' ('+c.nt+' trabajador'+(c.nt>1?'es':'')+')');
+  $('hh').value=c.hhSug!=null?c.hhSug:'';if(c.hhSug!=null)t.push('Horas hombre: '+c.dur+' h × '+c.nt+' trabajador'+(c.nt>1?'es':'')+' = '+c.hhSug+' HH');
   $('calc').textContent=t.join(' · ');
 }
 document.querySelector('main').addEventListener('change',e=>{if(F.includes(e.target.id)){saveDraft();upd();ctrlUpd()}});
@@ -537,7 +537,7 @@ function supRender(){const sel=$('supSel');if(!sel)return;let cur=U($('sup').val
   sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
 $('supSel').addEventListener('change',()=>{$('sup').value=$('supSel').value;$('sup').classList.remove('bad');saveDraft();upd()});
 let TR=null;const TOPT=()=>(CFG.tecnicos||[]).map(t=>U(t[0])+(t[1]?' – '+U(t[1]):''));
-function trabSync(){$('trab').value=TR.filter(Boolean).join('\n');saveDraft();upd()}
+function trabSync(){$('trab').value=TR.filter(Boolean).join('\n');saveDraft();upd();ctrlUpd()}
 function trabRender(reset){if(reset||!TR){const O0=TOPT();TR=[];$('trab').value.split('\n').map(x=>U(x.trim())).filter(Boolean).forEach(x=>{const m=O0.find(o=>NM(o)===NM(x))||x;if(!TR.some(t=>NM(t)===NM(m)))TR.push(m)});if(!TR.length)TR=[''];if(TR.filter(Boolean).join('\n')!==$('trab').value){$('trab').value=TR.filter(Boolean).join('\n');saveDraft()}}
   const box=$('trabSel');box.innerHTML='';const O=TOPT();
   TR.forEach((v,i)=>{const row=document.createElement('div');row.className='tsel';const sel=document.createElement('select');
