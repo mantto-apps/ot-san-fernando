@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.12</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -355,6 +355,26 @@ $('fSi').onclick=async()=>{const pin=$('fPin').value.trim(),nom=$('fNom').value;
   catch(e){$('fMsg').textContent='Sin conexión. Intenta de nuevo cuando tengas señal.'+(DEDO?' O firma con el dedo.':'')+''}
   b.disabled=false};
 
+// ===== Corrector ortográfico (términos de mantenimiento) =====
+const ORTO=[
+ [/\bE?STA[BV]IL?I?[SZC]ADOR(ES)?\b/g,'ESTABILIZADOR$1'],[/\b[IEY][SZ]QUIER(DO|DA|DOS|DAS)\b/g,'IZQUIER$1'],
+ [/\b[VB]I[VB]RA[CS]I[OÓ]N\b/g,'VIBRACIÓN'],[/\b[VB]I[VB]RA[CS]IONES\b/g,'VIBRACIONES'],
+ [/\bRE?EMPLA[SZ]/g,'REEMPLAZ'],[/\bMANGERA/g,'MANGUERA'],[/\bSILINDRO/g,'CILINDRO'],[/\bCENSOR/g,'SENSOR'],
+ [/\bEMBRAGE\b/g,'EMBRAGUE'],[/\bCOMBUSTRIBLE\b/g,'COMBUSTIBLE'],[/\bREFIGERANTE\b/g,'REFRIGERANTE'],[/\bYANTA/g,'LLANTA'],
+ [/\bDEZGAST/g,'DESGAST'],[/\bACEYTE/g,'ACEITE'],[/\bAMORTIGADOR/g,'AMORTIGUADOR'],[/\bBOSINA/g,'BOCINA'],
+ [/\bABRASADERA/g,'ABRAZADERA'],[/\bCHUMASERA/g,'CHUMACERA'],[/\bCRUSETA/g,'CRUCETA'],[/\bSAPATA/g,'ZAPATA'],
+ [/\bMANTENIM?I?E?MENTO\b/g,'MANTENIMIENTO'],[/\bPREBENTIV/g,'PREVENTIV'],[/\bCORECTIV/g,'CORRECTIV'],[/\bTRACER(O|A|OS|AS)\b/g,'TRASER$1'],
+ [/\bINSPECION/g,'INSPECCION'],[/\bDIRECION/g,'DIRECCION'],[/\bSUSPENCION/g,'SUSPENSION'],[/\bPRECION/g,'PRESION'],[/\bCONECCION/g,'CONEXION'],
+ [/\b([A-ZÑ]{2,})ASION\b/g,(m,a)=>['OC','EV','PERS','INV','EX','INVAS'].includes(a)?m:a+'ACION'],
+ [/\b([A-ZÑ]{2,})([CS])ION\b/g,'$1$2IÓN'],
+ [/\bCAMION/g,'CAMIÓN'],[/\bVALVULA/g,'VÁLVULA'],[/\bHIDRAULIC/g,'HIDRÁULIC'],[/\bELECTRIC(O|A|OS|AS)\b/g,'ELÉCTRIC$1'],[/\bMECANIC/g,'MECÁNIC'],[/\bNEUMATIC/g,'NEUMÁTIC'],
+ [/\bBATERIA/g,'BATERÍA'],[/\bRETEN\b/g,'RETÉN'],[/\bPI[NÑ]ON\b/g,'PIÑÓN'],[/\bCARDAN\b/g,'CARDÁN'],[/\bCAMARA/g,'CÁMARA'],[/\bMAQUINA/g,'MÁQUINA'],
+ [/\b(SE|LE|SE LE|SE LES) ([A-ZÑ]{2,}[^Ó\s])O\b/g,(m,s,w)=>['HIZ','PUS','TUV','MANTUV','DETUV','OBTUV','D','V','FU','PUD','SUP','QUIS','VIN','DIJ','TRAJ','PRODUJ','REDUJ','CONDUJ','TOD','EST','ES','COM','L','N','RODAD','UN','DEJAD'].includes(w)||/AD$|ID$/.test(w)?m:s+' '+w+'Ó']
+];
+const ORTO_X=(CFG.correcciones||[]).map(([a,b])=>[new RegExp('\\b'+a+'\\b','g'),b]);
+function orto(s){let t=String(s||'').toUpperCase();for(const [r,b] of ORTO.concat(ORTO_X))t=t.replace(r,b);return t}
+['trabajo','falla','causa','desc','obs','blog'].forEach(id=>{const e=$(id);if(!e)return;e.addEventListener('change',()=>{const a=e.value.toUpperCase(),b=orto(e.value);if(a.trim()===b.trim())return;
+  const A=a.split(/\s+/),B=b.split(/\s+/),d=[];B.forEach((w,i)=>{if(A[i]!==undefined&&A[i]!==w&&d.length<4)d.push(A[i]+' → '+w)});e.value=b;saveDraft();msg('✓ Ortografía corregida: '+d.join(', '))})});
 // fotos
 function render(){
   const g=$('grid');g.className=mode==='fit'?'fit':'';
@@ -500,7 +520,7 @@ $('gen').onclick=async()=>{
     try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'numero',id:otId}),signal:ac.signal});clearTimeout(tm);const j=await r.json();if(j&&j.ok&&j.n){$('ot').value=String(j.n);saveDraft()}}catch(e){}}
   const name=fname();
   try{
-    const v={};for(const k of F)v[k]=k==='estado'?$(k).value:U($(k).value);
+    const v={};for(const k of F)v[k]=k==='estado'?$(k).value:['trabajo','falla','causa','desc','obs','blog'].includes(k)?orto(U($(k).value)):U($(k).value);
     v.fini=$('fini').value;v.ffin=$('ffin').value;v.mat=matTxt();
     const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',compress:true});
     otPage(doc,v,sigs.sg1.get(),sigs.sg2.get());
