@@ -102,7 +102,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.7.1</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -440,6 +440,8 @@ $('gen').onclick=async()=>{
   if(busy||!check())return;
   if(!window.jspdf){msg('No cargó el generador de PDF. Revisa tu conexión y recarga la página.',true);return}
   busy=true;upd();$('prog').style.display='block';const bar=$('prog').firstElementChild;
+  if(CFG.otCorrelativo&&!$('ot').value.trim()&&BK!=='demo'&&SHEET_URL&&navigator.onLine){msg('Obteniendo N° de OT…');
+    try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'numero',id:otId}),signal:ac.signal});clearTimeout(tm);const j=await r.json();if(j&&j.ok&&j.n){$('ot').value=String(j.n);saveDraft()}}catch(e){}}
   const name=fname();
   try{
     const v={};for(const k of F)v[k]=k==='estado'?$(k).value:U($(k).value);
@@ -529,7 +531,7 @@ $('eqSel').addEventListener('change',()=>{const eq=$('eqSel').value;$('equipo').
   if(L.length===1)$('bien').value=U(L[0][1]);else if(!L.some(r=>U(r[1])===U($('bien').value)))$('bien').value='';
   eqRender();$('bien').dispatchEvent(new Event('change'));saveDraft();upd()});
 $('bienSel').addEventListener('change',()=>{$('bienSel').classList.remove('bad');$('bien').value=$('bienSel').value;$('bien').classList.remove('bad');$('bien').dispatchEvent(new Event('change'));eqRender();saveDraft();upd()});
-setTimeout(eqRender,300);$('nueva').addEventListener('click',()=>setTimeout(eqRender,150));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(eqRender,150));
+setTimeout(eqRender,300);if(CFG.otCorrelativo){$('ot').readOnly=true;$('ot').placeholder='Automático al generar el PDF'}$('nueva').addEventListener('click',()=>setTimeout(eqRender,150));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(eqRender,150));
 const NM=x=>U(x).split(' – ')[0];
 function supRender(){const sel=$('supSel');if(!sel)return;let cur=U($('sup').value);const L=(CFG.supervisores||[]).map(U);const m=L.find(x=>NM(x)===NM(cur));if(cur&&m&&m!==cur){cur=m;$('sup').value=m;saveDraft()}if(cur&&!L.includes(cur))L.push(cur);
   sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
