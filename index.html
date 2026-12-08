@@ -103,7 +103,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.5</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.6</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -239,7 +239,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 
 // borrador
 function loadDraft(){let d={};try{d=JSON.parse(store.get('ot_draft')||'{}')}catch(e){}
-  for(const k of F)if(d[k]!=null)$(k).value=d[k];
+  for(const k of F)if(d[k]!=null&&!(k==='estado'&&!String(d.trabajo||'').trim()))$(k).value=d[k];
+  if(!$('estado').value)$('estado').value='Cerrada';
   reps=Array.isArray(d.reps)?d.reps.map(r=>({des:r.des||'',und:r.und||'UND',can:r.can||'',par:r.par||r.cod||''})):[];origen=d.origen||null;otId=d.id||newId();renderReps();ctrlUpd();
   if(!$('fini').value)$('fini').value=today();if(!$('ffin').value)$('ffin').value=$('fini').value;}
 function saveDraft(){const d={id:otId,reps,origen};for(const k of F)d[k]=$(k).value;store.set('ot_draft',JSON.stringify(d))}
