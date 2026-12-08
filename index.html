@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.11.1</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.12</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -191,7 +191,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div class="sig"><canvas id="sg1" aria-label="Firma del trabajador"></canvas><div class="row"><small id="fl1">Trabajador</small><span><button class="btn fkey" type="button" data-fg="sg1" hidden>🔑 Firma guardada</button> <button class="btn" type="button" data-clr="sg1">Borrar</button></span></div></div>
       <div class="sig"><canvas id="sg2" aria-label="Firma del supervisor"></canvas><div class="row"><small id="fl2">Supervisor / capataz</small><span><button class="btn fkey" type="button" data-fg="sg2" hidden>🔑 Firma guardada</button> <button class="btn" type="button" data-clr="sg2">Borrar</button></span></div></div>
     </div>
-    <p class="hint">Firma con el dedo. Es opcional: si queda vacío, el recuadro sale en blanco para firmar a mano.</p>
+    <p class="hint" id="sgHint">Firma con el dedo. Es opcional: si queda vacío, el recuadro sale en blanco para firmar a mano.</p>
   </section>
 
   <section class="card">
@@ -322,18 +322,20 @@ function msg(t,err){$('msg').textContent=t;$('msg').className='msg'+(err?' err':
 
 // firmas
 const sigs={};
+const DEDO=CFG.firmaConDedo!==false||!(CFG.firmasGuardadas&&SHEET_URL&&BK!=='demo');
 function setupSig(id){
   const c=$(id),x=c.getContext('2d');let draw=false,used=false,last=null;
   function size(){const r=c.getBoundingClientRect();if(!r.width)return;const img=used?c.toDataURL():null;c.width=r.width*2;c.height=r.height*2;x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#0b2a6b';if(img){const im=new Image();im.onload=()=>x.drawImage(im,0,0,r.width,r.height);im.src=img}}
   const ro=new ResizeObserver(size);ro.observe(c);
   const pt=e=>{const r=c.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
-  c.addEventListener('pointerdown',e=>{draw=true;used=true;last=pt(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(last[0],last[1],1,0,7);x.fillStyle='#0b2a6b';x.fill()});
+  c.addEventListener('pointerdown',e=>{if(!DEDO){if(id==='sg1')document.querySelector('[data-fg="sg1"]').click();return}draw=true;used=true;last=pt(e);c.setPointerCapture(e.pointerId);x.beginPath();x.arc(last[0],last[1],1,0,7);x.fillStyle='#0b2a6b';x.fill()});
   c.addEventListener('pointermove',e=>{if(!draw)return;const p=pt(e);x.beginPath();x.moveTo(last[0],last[1]);x.lineTo(p[0],p[1]);x.stroke();last=p});
   const end=()=>{draw=false};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
   sigs[id]={clear(){x.clearRect(0,0,c.width,c.height);used=false},get(){return used?{d:c.toDataURL('image/png'),r:c.width/c.height}:null},
     put(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const r=c.getBoundingClientRect();x.clearRect(0,0,c.width,c.height);const k=Math.min((r.width-16)/im.width,(r.height-12)/im.height);const w=im.width*k,h=im.height*k;x.drawImage(im,(r.width-w)/2,(r.height-h)/2,w,h);used=true;res()};im.onerror=rej;im.src=src})}};
 }
 setupSig('sg1');setupSig('sg2');
+if(!DEDO){$('sg2').closest('.sig').style.display='none';$('sgHint').innerHTML='Firma solo con <b>🔑 Firma guardada</b> y tu PIN. El supervisor firma después, en la pestaña <b>✍️ Firmas</b>. Si no tienes firma guardada, el recuadro sale en blanco para firmar a mano.'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-clr]');if(b)sigs[b.dataset.clr].clear()});
 // Firmas guardadas (en la hoja FIRMAS de la base, protegidas con PIN)
 let fgId='';
@@ -350,7 +352,7 @@ $('fSi').onclick=async()=>{const pin=$('fPin').value.trim(),nom=$('fNom').value;
     const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'firma',nombre:nom,pin}),signal:ctl.signal});clearTimeout(t);const j=await r.json();
     if(j&&j.ok&&j.img){await sigs[fgId].put(j.img);$('fdlg').classList.remove('on');msg('✓ Firma de '+nom+' agregada.')}
     else $('fMsg').textContent=(j&&j.error)||'No se pudo verificar.'}
-  catch(e){$('fMsg').textContent='Sin conexión. Firma con el dedo o intenta de nuevo.'}
+  catch(e){$('fMsg').textContent='Sin conexión. Intenta de nuevo cuando tengas señal.'+(DEDO?' O firma con el dedo.':'')+''}
   b.disabled=false};
 
 // fotos

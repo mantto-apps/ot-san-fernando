@@ -58,6 +58,7 @@ window.CFG = {
   otCorrelativo: true,                 // N° de OT automático 1, 2, 3... (lo asigna la base)
   fotosSueltas: true,                  // además del PDF, guarda cada foto suelta en Drive (OT_PDF/FOTOS/<OT>)
   firmasGuardadas: true,               // botón "Firma guardada" con PIN (hoja FIRMAS de la base)
+  firmaConDedo: false,                 // false = sin firma con el dedo: trabajador con PIN, supervisor en ✍️ Firmas
   moneda: 'US$',
   unidades: ['UND', 'GLN', 'LT', 'KG', 'M', 'M2', 'PAR', 'JGO', 'KIT', 'CJA', 'RLL', 'BLS', 'PZA'],
   materiales: [],
