@@ -107,7 +107,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.9</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.9.1</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -337,11 +337,19 @@ $('grid').addEventListener('click',e=>{
   else{const j=a==='l'?i-1:i+1;[photos[i],photos[j]]=[photos[j],photos[i]]}
   render();
 });
+// HEIC (fotos de alta eficiencia de Samsung/iPhone): Chrome no las abre, se convierten a JPG
+async function isHeic(f){if(/hei[cf]/i.test(f.type||'')||/\.hei[cf]$/i.test(f.name||''))return true;
+  try{const h=String.fromCharCode(...new Uint8Array(await f.slice(4,12).arrayBuffer()));return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(h)}catch(e){return false}}
+let H2A=null;const loadH2A=()=>H2A||(H2A=new Promise((res,rej)=>{const s=document.createElement('script');s.src='heic2any.min.js';s.onload=()=>res(window.heic2any);s.onerror=()=>{H2A=null;rej(new Error('heic-lib'))};document.head.appendChild(s)}));
 async function addFiles(list){
-  const imgs=[...list].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|heic|webp)$/i.test(f.name));
-  const room=MAX-photos.length;
-  for(const f of imgs.slice(0,room)){let b=f;try{b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'})}catch(e){}photos.push({id:++uid,file:b,url:URL.createObjectURL(b)})}
-  if(imgs.length>room)msg('Solo se agregaron '+room+'. El máximo es '+MAX+' fotos.',true);else msg(photos.length+' foto(s) listas.');
+  const imgs=[...list].filter(f=>!f.type||f.type.startsWith('image/')||/\.(jpe?g|png|hei[cf]|webp)$/i.test(f.name));
+  const room=MAX-photos.length;let malas=0,conv=0;
+  for(const f of imgs.slice(0,room)){let b=f;try{b=new Blob([await f.arrayBuffer()],{type:f.type||'image/jpeg'})}catch(e){}
+    if(await isHeic(b)){msg('Convirtiendo foto '+(conv+1)+' (formato HEIC)…');
+      try{const h=await loadH2A();let r=await h({blob:b,toType:'image/jpeg',quality:0.85});b=Array.isArray(r)?r[0]:r;conv++}catch(e){malas++;continue}}
+    photos.push({id:++uid,file:b,url:URL.createObjectURL(b)})}
+  if(malas)msg(malas+' foto(s) en formato HEIC no se pudieron convertir. En la cámara desactiva "Imágenes de alta eficiencia" y vuelve a tomarlas.',true);
+  else if(imgs.length>room)msg('Solo se agregaron '+room+'. El máximo es '+MAX+' fotos.',true);else msg(photos.length+' foto(s) listas.'+(conv?' ('+conv+' convertidas de HEIC)':''));
   render();
 }
 document.addEventListener('change',e=>{if(e.target.classList&&e.target.classList.contains('fi')){addFiles(e.target.files);e.target.value=''}});
