@@ -55,7 +55,7 @@ window.CFG = {
 
   // --- Materiales: catálogo con precio para el costeo ---
   // [descripción, unidad, N° de parte, precio unitario]. Si un material no está aquí, igual se registra (sin costo).
-  fotosSueltas: false,                 // además del PDF, guarda cada foto suelta en Drive (OT_PDF/FOTOS/<OT>)
+  fotosSueltas: true,                  // además del PDF, guarda cada foto suelta en Drive (OT_PDF/FOTOS/<OT>)
   moneda: 'US$',
   unidades: ['UND', 'GLN', 'LT', 'KG', 'M', 'M2', 'PAR', 'JGO', 'KIT', 'CJA', 'RLL', 'BLS', 'PZA'],
   materiales: [],
