@@ -62,7 +62,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 <main>
   <div class="flt"><select id="per" aria-label="Periodo"></select><select id="eq" aria-label="Equipo"></select><select id="ti" aria-label="Tipo de equipo"></select></div>
   <div class="note" id="note" hidden></div>
-  <nav class="sub" id="secs"><button data-s="res" aria-selected="true">Resumen</button><button data-s="con">Confiabilidad</button><button data-s="pla">Planificación</button><button data-s="cos">Costos</button><button data-s="ots">OT</button></nav>
+  <nav class="sub" id="secs"><button data-s="res" aria-selected="true">Resumen</button><button data-s="con">Confiabilidad</button><button data-s="pla">Planificación</button><button data-s="cos">Costos</button><button data-s="ots">OT</button><button data-s="ppm">Plan PM</button></nav>
   <p class="cmp" id="cmp"></p>
   <section data-sec="res"><div class="kpis" id="kRes"></div><div class="grid">
     <div class="card"><h2>Disponibilidad mecánica por mes</h2><div id="trend"></div></div>
@@ -81,6 +81,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
     <div class="card"><h2>Costo de mantenimiento por mes</h2><div id="ctm"></div></div>
     <div class="card"><h2>Consumo de materiales (mayor costo)</h2><div id="mtop"></div></div>
     <div class="card"><h2>Costo de materiales por equipo</h2><div id="meq"></div></div></div></section>
+  <section data-sec="ppm" hidden><div class="kpis" id="kPpm"></div><div class="card"><h2>Plan de mantenimiento por horómetro</h2><p class="empty" style="margin:0 0 8px">Se actualiza solo con el horómetro de cada OT. Un PM (OT tipo PREVENTIVO) reinicia el contador.</p><div id="ppm"></div></div></section>
   <section data-sec="ots" hidden><div class="card"><input id="q" type="search" placeholder="Buscar por equipo, trabajo, tipo o sistema" style="width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:15px;background:var(--bg);color:var(--ink);margin-bottom:8px"><div id="ult"></div></div></section>
 </main>
 <script>
@@ -95,7 +96,7 @@ const HPD=+CFG.horasDia||10;
 // encabezados de la hoja OT -> claves internas
 const MAP={'ID':'id','FECHA REGISTRO':'registro','N° OT':'ot','TRABAJO REALIZADO':'trabajo','ESTADO OT':'estado','EQUIPO':'equipo','N° BIEN':'bien','CODIGO EQUIPO':'bien','TIPO MANTTO':'tipo',
  'FRENTE':'frente','FECHA INICIO':'fecha_inicio','DURACION (H)':'duracion_h','HORAS PARADA':'horas_parada','HORAS HOMBRE':'horas_hombre','PROGRAMADO / NO PROG.':'evento','SISTEMA':'sistema',
- 'COMPONENTE':'componente','MODO DE FALLA':'modo_falla','CAUSA RAIZ':'causa_raiz','GENERA BACKLOG':'backlog','ORIGEN BACKLOG':'origen_backlog','HH ESTIMADAS BACKLOG':'backlog_hh','PM PROGRAMADO':'pm_id','COSTO MATERIALES':'costo_materiales','PRIORIDAD':'prioridad','ESTADO EQUIPO':'estado_equipo','DESCRIPCION BACKLOG':'backlog_desc'};
+ 'COMPONENTE':'componente','MODO DE FALLA':'modo_falla','CAUSA RAIZ':'causa_raiz','GENERA BACKLOG':'backlog','ORIGEN BACKLOG':'origen_backlog','HH ESTIMADAS BACKLOG':'backlog_hh','PM PROGRAMADO':'pm_id','COSTO MATERIALES':'costo_materiales','PRIORIDAD':'prioridad','ESTADO EQUIPO':'estado_equipo','DESCRIPCION BACKLOG':'backlog_desc','HOROMETRO/KM':'horometro','UNIDAD':'unidad'};
 const norm=o=>{if(o.fecha_inicio!==undefined&&o.tipo!==undefined)return o;const r={};for(const k in o){const m=MAP[U(k)];if(m)r[m]=o[k]}return r};
 const fecha=v=>{if(!v)return null;if(v instanceof Date)return v;const s=String(v);let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);
   m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);if(/^\d{5}(\.\d+)?$/.test(s))return new Date(Math.round((+s-25569)*864e5));const d=new Date(s);return isNaN(d)?null:d};
@@ -128,8 +129,8 @@ async function cargar(){
   let rows=[];EQS=equipos();
   if(BK==='demo'||!URL_){try{rows=JSON.parse(localStorage.getItem('ot_db')||'[]')}catch(e){}
     if(rows.length<20){demo=true;rows=rows.concat(ejemplo())}}
-  else{try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();rows=(j&&j.rows)||[];window._mats=(j&&j.mats)||[];window._prog=(j&&j.prog)||[];localStorage.setItem('ot_dash_cache',JSON.stringify(rows));localStorage.setItem('ot_dash_mats',JSON.stringify(window._mats));localStorage.setItem('ot_dash_prog',JSON.stringify(window._prog))}
-    catch(e){try{rows=JSON.parse(localStorage.getItem('ot_dash_cache')||'[]');window._mats=JSON.parse(localStorage.getItem('ot_dash_mats')||'[]');window._prog=JSON.parse(localStorage.getItem('ot_dash_prog')||'[]')}catch(_){}$('note').hidden=false;$('note').textContent='Sin conexión: se muestran los últimos datos descargados.'}}
+  else{try{const r=await fetch(URL_,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();rows=(j&&j.rows)||[];window._mats=(j&&j.mats)||[];window._prog=(j&&j.prog)||[];window._plan=(j&&j.plan)||[];localStorage.setItem('ot_dash_plan',JSON.stringify(window._plan));localStorage.setItem('ot_dash_cache',JSON.stringify(rows));localStorage.setItem('ot_dash_mats',JSON.stringify(window._mats));localStorage.setItem('ot_dash_prog',JSON.stringify(window._prog))}
+    catch(e){try{rows=JSON.parse(localStorage.getItem('ot_dash_cache')||'[]');window._mats=JSON.parse(localStorage.getItem('ot_dash_mats')||'[]');window._prog=JSON.parse(localStorage.getItem('ot_dash_prog')||'[]');window._plan=JSON.parse(localStorage.getItem('ot_dash_plan')||'[]')}catch(_){}$('note').hidden=false;$('note').textContent='Sin conexión: se muestran los últimos datos descargados.'}}
   ROWS=rows.map(norm).map(r=>({...r,_f:fecha(r.fecha_inicio)})).filter(r=>r._f);
   PROG=(BK==='demo'||!URL_)?(window.CFG_PROG_DEMO?window.CFG_PROG_DEMO():[]):(window._prog||[]).map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};const fe=String(g('FECHA')).slice(0,10);return{id:g('ID')||('PM-'+U(g('CODIGO'))+'-'+fe),bien:U(g('CODIGO')||g('N° BIEN')),equipo:U(g('EQUIPO')),pm:U(g('PM')),fecha:fe}});
   PROG.forEach(p=>{p._f=fecha(p.fecha);p.bien=U(p.bien);if(!p.equipo){const e=EQS.find(x=>U(x[1])===p.bien);p.equipo=e?U(e[0]):''}});
@@ -202,6 +203,7 @@ function pintar(){
     mat:['Costo de materiales',money(mc),mats.length+' consumos','',dl(mc,pmc,0,M)],
     mo:['Costo de mano de obra',money(mo),Math.round(mo/(TAR||1))+' HH × '+MON+' '+TAR,'',dl(mo,pmo,0,M)]};
   const card=k2=>{const[t,v,s,c,dd]=C[k2];return '<div class="k '+c+'"><small>'+t+'</small><b>'+v+'</b>'+(dd?'<em class="dl">'+dd+'</em>':'')+'<span>'+s+'</span></div>'};
+  planPM();
   $('kRes').innerHTML=['dm','mtbf','mttr','pm','bls','cos'].map(card).join('');
   $('kCon').innerHTML=['nf','rep','par','dm'].map(card).join('');
   $('kPla').innerHTML=['pm','prev','prog','blp','bls','n'].map(card).join('');
@@ -239,6 +241,17 @@ let LAST=[];
 function ots(){const q=U($('q').value),L=LAST.filter(r=>!q||[r.bien,r.equipo,r.trabajo,r.tipo,r.sistema,r.componente].some(x=>U(x).includes(q))).sort((a,b)=>b._f-a._f);
   $('ult').innerHTML=L.length?'<p class="empty" style="margin:0 0 6px">'+L.length+' OT'+(L.length>60?' · se muestran las 60 más recientes':'')+'</p><table><tr><th>Fecha</th><th>Equipo</th><th>Trabajo</th><th class="n">Parada</th></tr>'+L.slice(0,60).map(r=>'<tr><td>'+r._f.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+'</td><td>'+esc(U(r.bien))+'<br><small style="color:var(--mut)">'+esc(U(r.tipo))+'</small></td><td>'+esc(U(r.trabajo))+'</td><td class="n">'+h1(num(r.horas_parada))+'</td></tr>').join('')+'</table>':'<p class="empty">Sin OT para mostrar.</p>'}
 $('q').oninput=ots;
+function planPM(){const P=(window._plan||[]).map(o=>{const g=k=>{const f=Object.keys(o).find(x=>U(x)===k);return f?o[f]:''};return{bien:U(g('CODIGO')),equipo:U(g('EQUIPO')),u:U(g('UNIDAD'))||'HR',int:num(g('INTERVALO')),ult:num(g('ULTIMO PM')),fu:fecha(g('FECHA ULTIMO PM')),act:num(g('LECTURA ACTUAL')),fa:fecha(g('FECHA LECTURA'))}}).filter(p=>p.bien&&p.int>0);
+  if(!P.length){$('kPpm').innerHTML='';$('ppm').innerHTML='<p class="empty">Aún no hay plan cargado (hoja PLAN_PM).</p>';return}
+  const HPD2=+CFG.horasDia||8,eqF=$('eq').value;
+  const L=P.filter(p=>!eqF||U(eqF)===p.bien).map(p=>{const ots=ROWS.filter(r=>U(r.bien)===p.bien&&num(r.horometro)>0);
+    ots.forEach(r=>{const h=num(r.horometro);if(h>p.act){p.act=h;p.fa=r._f}if(/PREVENT/.test(U(r.tipo))&&h>p.ult){p.ult=h;p.fu=r._f}});
+    p.prox=p.ult+p.int;p.falta=p.prox-p.act;p.pct=p.int?(p.act-p.ult)/p.int:0;
+    p.st=p.falta<0?'bad':p.falta<=p.int*0.1?'warn':'ok';p.dias=p.u==='HR'&&p.falta>0?Math.round(p.falta/HPD2):null;return p}).sort((a,b)=>a.falta/a.int-b.falta/b.int);
+  const n=c=>L.filter(p=>p.st===c).length;
+  $('kPpm').innerHTML=[['Vencidos',n('bad'),'pasaron su PM','bad'],['Próximos',n('warn'),'falta ≤ 10% del intervalo','warn'],['Al día',n('ok'),'de '+L.length+' equipos','ok']].map(([t,v,sb,c])=>'<div class="k '+c+'"><small>'+t+'</small><b>'+v+'</b><span>'+sb+'</span></div>').join('');
+  const ico={bad:'🔴',warn:'🟡',ok:'🟢'},f1=v=>(Math.round(v*10)/10).toLocaleString('es-PE');
+  $('ppm').innerHTML='<div style="overflow-x:auto"><table><tr><th></th><th>Equipo</th><th class="n">Último PM</th><th class="n">Actual</th><th class="n">Próximo</th><th class="n">Falta</th></tr>'+L.map(p=>'<tr><td>'+ico[p.st]+'</td><td>'+esc(p.bien)+'<br><small style="color:var(--mut)">'+esc(p.equipo)+' · cada '+f1(p.int)+' '+p.u+'</small></td><td class="n">'+f1(p.ult)+(p.fu?'<br><small style="color:var(--mut)">'+p.fu.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+'</small>':'')+'</td><td class="n">'+f1(p.act)+(p.fa?'<br><small style="color:var(--mut)">'+p.fa.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit'})+'</small>':'')+'</td><td class="n">'+f1(p.prox)+'</td><td class="n"><b style="color:var(--'+p.st+')">'+f1(p.falta)+'</b>'+(p.dias!=null?'<br><small style="color:var(--mut)">≈ '+p.dias+' días</small>':'')+'</td></tr>').join('')+'</table></div>'}
 $('secs').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;$('secs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));document.querySelectorAll('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==b.dataset.s);window.scrollTo({top:0})};
 $('per').onchange=pintar;$('eq').onchange=pintar;$('ti').onchange=()=>{fillEq();pintar()};
 cargar();
