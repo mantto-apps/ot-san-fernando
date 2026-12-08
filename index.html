@@ -44,6 +44,7 @@ input[type=text],textarea{text-transform:uppercase}
 textarea{min-height:96px;resize:vertical;line-height:1.4}
 .tsel{display:flex;gap:6px;margin-top:6px}.tsel select,#supSel{flex:1;font-size:14px;min-width:0}.tsel button{min-width:44px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{font:13px Inter,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);cursor:pointer}.chips button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.otauto::placeholder{color:var(--ink);opacity:.9;font-weight:600}
 .bad{border-color:var(--red);box-shadow:0 0 0 2px rgba(232,65,43,.25)}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,.btn:focus-within{outline:3px solid var(--red);outline-offset:2px}
 .hint{font-size:13px;color:var(--mut);margin:6px 0 0}
@@ -102,7 +103,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.3</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.4</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -522,6 +523,10 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&U($('equipo').value)!==U(r[0])){$('equipo').value=U(r[0]);saveDraft()}});
+async function otPreview(){if(!CFG.otCorrelativo||BK==='demo'||!SHEET_URL||!navigator.onLine||$('ot').value.trim())return;
+  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();let mx=0;
+    (j&&j.rows||[]).forEach(o=>{const k=Object.keys(o).find(x=>U(x)==='N° OT');const v=Number(k?o[k]:0);if(isFinite(v)&&v>mx&&v<1e6)mx=v});
+    if(!$('ot').value.trim())$('ot').placeholder=String(mx+1)+'  (se confirma al generar el PDF)'}catch(e){}}
 function eqRender(){const m=EQ(),eq=U($('equipo').value),bi=U($('bien').value),o=(v,t,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(t)+'</option>';
   const tipos=[...new Set(m.map(r=>U(r[0])).filter(Boolean))].sort();if(eq&&!tipos.includes(eq))tipos.push(eq);
   $('eqSel').innerHTML=o('','— Todos los equipos —',!eq)+tipos.map(t=>o(t,t+' ('+String(m.filter(r=>U(r[0])===t).length).padStart(2,'0')+' UND)',t===eq)).join('');
@@ -531,7 +536,7 @@ $('eqSel').addEventListener('change',()=>{const eq=$('eqSel').value;$('equipo').
   if(L.length===1)$('bien').value=U(L[0][1]);else if(!L.some(r=>U(r[1])===U($('bien').value)))$('bien').value='';
   eqRender();$('bien').dispatchEvent(new Event('change'));saveDraft();upd()});
 $('bienSel').addEventListener('change',()=>{$('bienSel').classList.remove('bad');$('bien').value=$('bienSel').value;$('bien').classList.remove('bad');$('bien').dispatchEvent(new Event('change'));eqRender();saveDraft();upd()});
-setTimeout(eqRender,300);if(CFG.otCorrelativo){$('ot').readOnly=true;$('ot').placeholder='Automático al generar el PDF'}$('nueva').addEventListener('click',()=>setTimeout(eqRender,150));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(eqRender,150));
+setTimeout(eqRender,300);if(CFG.otCorrelativo){$('ot').readOnly=true;$('ot').placeholder='Automático al generar el PDF';$('ot').classList.add('otauto');otPreview();$('nueva').addEventListener('click',()=>setTimeout(otPreview,200));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(otPreview,200))}$('nueva').addEventListener('click',()=>setTimeout(eqRender,150));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(eqRender,150));
 const NM=x=>U(x).split(' – ')[0];
 function supRender(){const sel=$('supSel');if(!sel)return;let cur=U($('sup').value);const L=(CFG.supervisores||[]).map(U);const m=L.find(x=>NM(x)===NM(cur));if(cur&&m&&m!==cur){cur=m;$('sup').value=m;saveDraft()}if(cur&&!L.includes(cur))L.push(cur);
   sel.innerHTML='<option value="">— Seleccionar supervisor —</option>'+L.map(x=>'<option'+(x===cur?' selected':'')+' value="'+esc(x)+'">'+esc(x)+'</option>').join('')}
