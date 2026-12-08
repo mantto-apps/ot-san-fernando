@@ -103,7 +103,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.6</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.8.7</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 Orden de trabajo</button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -118,7 +118,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div><label for="equipo">Equipo</label><input type="text" id="equipo" list="l_equipo" hidden><select id="eqSel"></select></div>
       <div><label for="bien">Código / N° de equipo <b>*</b></label><input type="text" id="bien" list="l_bien" hidden><select id="bienSel"></select></div>
       <div><label for="tipo">Tipo de mantenimiento</label><select id="tipo"></select></div>
-      <div><label for="frente">Frente de trabajo</label><input type="text" id="frente" list="l_frente"></div>
+      <div><label for="frenteSel">Frente de trabajo</label><select id="frenteSel"></select><input type="text" id="frente" placeholder="Escribe el frente" hidden style="margin-top:6px"></div>
       <div><label for="horo">Horómetro / Km</label><input type="text" id="horo" inputmode="decimal" placeholder="29413"></div>
       <div><label for="unidad">Unidad</label><select id="unidad"><option>HR</option><option>KM</option></select></div>
     </div>
@@ -524,6 +524,12 @@ function fillCfg(){const m=EQ(),u=a=>[...new Set(a.filter(Boolean))];
   $('l_sup').innerHTML=u([...(CFG.supervisores||[]),...(hist().sup||[])]).map(x=>'<option value="'+esc(x)+'">').join('');
   $('l_cod').innerHTML=(CFG.tecnicos||[]).map(t=>'<option value="'+esc(t[1])+'">'+esc(t[0])+'</option>').join('');}
 $('bien').addEventListener('change',()=>{const r=EQ().find(x=>U(x[1])===U($('bien').value));if(r&&U($('equipo').value)!==U(r[0])){$('equipo').value=U(r[0]);saveDraft()}});
+function frRender(){const sel=$('frenteSel');if(!sel)return;const L=[...new Set((CFG.frentes||[]).map(U))],cur=U($('frente').value),otro=cur&&!L.includes(cur);
+  const o=(v,t,on)=>'<option value="'+esc(v)+'"'+(on?' selected':'')+'>'+esc(t)+'</option>';
+  sel.innerHTML=o('','— Elegir frente —',!cur)+L.map(x=>o(x,x,x===cur)).join('')+o('__OTRO','✏️ OTRO (escribir)',otro||sel.dataset.otro==='1');
+  $('frente').hidden=!(otro||sel.dataset.otro==='1')}
+$('frenteSel').addEventListener('change',()=>{const v=$('frenteSel').value;if(v==='__OTRO'){$('frenteSel').dataset.otro='1';$('frente').value='';$('frente').hidden=false;$('frente').focus()}else{$('frenteSel').dataset.otro='';$('frente').value=v;$('frente').hidden=true}saveDraft();upd()});
+setTimeout(frRender,300);$('nueva').addEventListener('click',()=>setTimeout(()=>{$('frenteSel').dataset.otro='';frRender()},150));if($('dSi'))$('dSi').addEventListener('click',()=>setTimeout(()=>{$('frenteSel').dataset.otro='';frRender()},150));
 async function otPreview(){if(!CFG.otCorrelativo||BK==='demo'||!SHEET_URL||!navigator.onLine||$('ot').value.trim())return;
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'datos'})});const j=await r.json();let mx=0;
     (j&&j.rows||[]).forEach(o=>{const k=Object.keys(o).find(x=>U(x)==='N° OT');const v=Number(k?o[k]:0);if(isFinite(v)&&v>mx&&v<1e6)mx=v});
@@ -583,7 +589,7 @@ const PR={ALTA:0,MEDIA:1,BAJA:2};
 $('blbB').onclick=()=>{$('bll').innerHTML=BL.slice().sort((a,b)=>(PR[U(a.prioridad)]??3)-(PR[U(b.prioridad)]??3)).map(r=>'<div class="bli" data-bl="'+esc(r.id)+'"><b>'+esc(U(r.bien)+' · '+U(r.equipo))+'</b>'+esc(U(r.backlog_desc)||'(SIN DESCRIPCIÓN)')+'<br><small>Prioridad '+esc(U(r.prioridad)||'—')+' · desde '+esc(String(r.fecha_inicio).slice(0,10))+'</small></div>').join('');$('bdlg').classList.add('on')};
 $('bdNo').onclick=()=>$('bdlg').classList.remove('on');
 $('bll').addEventListener('click',e=>{const d=e.target.closest('[data-bl]');if(!d)return;const r=BL.find(x=>String(x.id)===d.dataset.bl);if(!r)return;
-  origen={id:r.id,bien:U(r.bien),desc:U(r.backlog_desc)};$('bien').value=U(r.bien);$('equipo').value=U(r.equipo);eqRender();$('frente').value=$('frente').value||U(r.frente);
+  origen={id:r.id,bien:U(r.bien),desc:U(r.backlog_desc)};$('bien').value=U(r.bien);$('equipo').value=U(r.equipo);eqRender();$('frente').value=$('frente').value||U(r.frente);frRender();
   if(!$('trabajo').value)$('trabajo').value=U(r.backlog_desc).slice(0,80);$('prio').value=U(r.prioridad)||'MEDIA';$('tipo').value=[...$('tipo').options].some(o=>o.value==='CORRECTIVO')?'CORRECTIVO':$('tipo').value;$('prog').value='PROGRAMADO';
   saveDraft();$('bdlg').classList.remove('on');blUpd();msg('OT creada desde el backlog. Completa los datos del trabajo realizado.')});
 $('bloX').onclick=()=>{origen=null;saveDraft();blUpd()};
