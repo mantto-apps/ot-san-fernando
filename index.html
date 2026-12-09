@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13.1</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -365,11 +365,11 @@ const ORTO=[
  [/\bABRASADERA/g,'ABRAZADERA'],[/\bCHUMASERA/g,'CHUMACERA'],[/\bCRUSETA/g,'CRUCETA'],[/\bSAPATA/g,'ZAPATA'],
  [/\bMANTENIM?I?E?MENTO\b/g,'MANTENIMIENTO'],[/\bPREBENTIV/g,'PREVENTIV'],[/\bCORECTIV/g,'CORRECTIV'],[/\bTRACER(O|A|OS|AS)\b/g,'TRASER$1'],
  [/\bINSPECION/g,'INSPECCION'],[/\bDIRECION/g,'DIRECCION'],[/\bSUSPENCION/g,'SUSPENSION'],[/\bPRECION/g,'PRESION'],[/\bCONECCION/g,'CONEXION'],
- [/\b([A-ZÑ]{2,})ASION\b/g,(m,a)=>['OC','EV','PERS','INV','EX','INVAS'].includes(a)?m:a+'ACION'],
+ [/\b([A-ZÑ]{2,})ASION\b/g,(m,a)=>['OC','EV','PERS','INV','EX','INVAS','ABR','PERSU','DISU','CORR'].includes(a)?m:a+'ACION'],
  [/\b([A-ZÑ]{2,})([CS])ION\b/g,'$1$2IÓN'],
- [/\bCAMION/g,'CAMIÓN'],[/\bVALVULA/g,'VÁLVULA'],[/\bHIDRAULIC/g,'HIDRÁULIC'],[/\bELECTRIC(O|A|OS|AS)\b/g,'ELÉCTRIC$1'],[/\bMECANIC/g,'MECÁNIC'],[/\bNEUMATIC/g,'NEUMÁTIC'],
- [/\bBATERIA/g,'BATERÍA'],[/\bRETEN\b/g,'RETÉN'],[/\bPI[NÑ]ON\b/g,'PIÑÓN'],[/\bCARDAN\b/g,'CARDÁN'],[/\bCAMARA/g,'CÁMARA'],[/\bMAQUINA/g,'MÁQUINA'],
- [/\b(SE|LE|SE LE|SE LES) ([A-ZÑ]{2,}[^Ó\s])O\b/g,(m,s,w)=>['HIZ','PUS','TUV','MANTUV','DETUV','OBTUV','D','V','FU','PUD','SUP','QUIS','VIN','DIJ','TRAJ','PRODUJ','REDUJ','CONDUJ','TOD','EST','ES','COM','L','N','RODAD','UN','DEJAD'].includes(w)||/AD$|ID$/.test(w)?m:s+' '+w+'Ó']
+ [/\bCAMION\b/g,'CAMIÓN'],[/\bVALVULA/g,'VÁLVULA'],[/\bHIDRAULIC/g,'HIDRÁULIC'],[/\bELECTRIC(O|A|OS|AS)\b/g,'ELÉCTRIC$1'],[/\bMECANIC/g,'MECÁNIC'],[/\bNEUMATIC/g,'NEUMÁTIC'],
+ [/\bBATERIA/g,'BATERÍA'],[/\bRETEN\b/g,'RETÉN'],[/\bPI[NÑ]ON\b/g,'PIÑÓN'],[/\bCARDAN\b/g,'CARDÁN'],[/\bCAMARA(S?)\b/g,'CÁMARA$1'],[/\bMAQUINA(S?)\b/g,'MÁQUINA$1'],
+ [/\b(SE|LE|SE LE|SE LES) ([A-ZÑ]{2,}[^Ó\s])O\b/g,(m,s,w)=>(['D','V','FU','PUD','TOD','EST','ES','COM','L','N','UN','CUP','CAB'].includes(w)||/(HIZ|PUS|TUV|DUJ|TRAJ|QUIS|VIN|DIJ|SUP|PUD)$/.test(w))||/AD$|ID$/.test(w)?m:s+' '+w+'Ó']
 ];
 const ORTO_X=(CFG.correcciones||[]).map(([a,b])=>[new RegExp('\\b'+a+'\\b','g'),b]);
 function orto(s){let t=String(s||'').toUpperCase();for(const [r,b] of ORTO.concat(ORTO_X))t=t.replace(r,b);return t}
