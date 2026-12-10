@@ -87,7 +87,7 @@ window.CFG = {
     ['MICROBUS', 'MINIV-009', 'M6C - 178', 'JTFEB6CW5R6042149', 'TOYOTA', 'HIACE'],
     ['MOTOSOLDADORA', 'M.SOL-001', '', 'U1140310032', 'LINCOLN', 'VANTAGE 500'],
     ['GRUPO ELECTROGENO', 'G.ELECT-01', '', 'HYD192FE', 'HYUNDAI', 'HYD8500SE'],
-    ['IMPLEMENTO', 'ZARANDAS', '', '', '', '']
+    ['ZARANDAS', 'ZARANDAS', '', '', '', '']
   ]
 };
 
