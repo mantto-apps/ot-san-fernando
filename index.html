@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13.2</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13.3</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -546,7 +546,7 @@ $('gen').onclick=async()=>{
       if(!ok)queue(rec);else store.set('ot_queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
       let fmsg='';if(ok&&photos.length&&CFG.fotosSueltas){const lista=photos.slice(),n=lista.length,fb=base;fmsg=' · Subiendo fotos 0/'+n+'… (puedes seguir trabajando)';
         subirFotos(name.replace(/\.pdf$/i,''),v.bien,(k,t)=>msg(fb+' · ✓ Guardado en Excel · Subiendo fotos '+k+'/'+t+'…'),lista,otId).then(r=>msg(fb+' · ✓ Guardado en Excel'+(r===n?' · ✓ '+r+' foto(s) en Drive':' · Fotos subidas: '+r+' de '+n+' (revisa la señal)'),r!==n))}
-      msg(base+(ok?' · ✓ Guardado en Excel'+fmsg:' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
+      msg(base+(ok?' · ✓ Guardado en Excel'+fmsg:(sendErr&&sendErr!=='sin señal'?' · ⚠ No se guardó en Excel: '+sendErr+'. Quedó pendiente ('+pend().length+'), avísale a Planeamiento.':' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')')),!ok||!!bad);
     }
   }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
   finally{busy=false;$('prog').style.display='none';bar.style.width='0';upd()}
@@ -571,8 +571,11 @@ async function subirFotos(carpeta,bien,onp,lista,oid){let okN=0;const pref=clean
   let q=0;const W=Math.min(5,lotes.length);await Promise.all(Array.from({length:W},async()=>{while(q<lotes.length)await go(lotes[q++])}));
   return okN}
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>r('');f.readAsDataURL(blob)});
+let sendErr='';
 async function send(data){
-  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});const j=await r.json();return !!(j&&j.ok)}catch(e){return false}
+  try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+    if(j&&j.ok){sendErr='';return true}sendErr=j&&j.error?String(j.error):('respuesta no válida ('+r.status+'): '+t.slice(0,120));store.set('ot_last_err',new Date().toLocaleString('es-PE')+' · '+sendErr);return false}
+  catch(e){sendErr=navigator.onLine?'no responde la base ('+(e&&e.message||e)+')':'sin señal';return false}
 }
 function matCosto(){return Math.round(reps.reduce((a,r)=>{const m=catFind(r.des,r.par);return a+(m?+m[3]||0:0)*(+r.can||0)},0)*100)/100}
 function localDB(){try{return JSON.parse(store.get('ot_db')||'[]')}catch(e){return[]}}
@@ -584,6 +587,7 @@ async function flush(){
   const left=[];for(const r of q){if(!(await send(r)))left.push(r)}
   store.set('ot_queue',JSON.stringify(left));flushing=false;
   if(q.length>left.length)msg('✓ '+(q.length-left.length)+' OT pendiente(s) guardada(s) en Excel.'+(left.length?' Faltan '+left.length+'.':''));
+  else if(left.length)msg('⚠ Hay '+left.length+' OT sin guardar en Excel'+(sendErr?': '+sendErr:'')+'. Se reintentará sola.',true);
 }
 addEventListener('online',flush);
 function bajar(){if(!lastPdf)return;const u=URL.createObjectURL(lastPdf.blob),a=document.createElement('a');a.href=u;a.download=lastPdf.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
