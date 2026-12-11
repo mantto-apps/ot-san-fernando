@@ -112,7 +112,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <div class="brand"><img id="lb" alt="Logo"><img id="lp" alt="" hidden><button class="btn" id="nueva" type="button">Nueva OT</button></div>
   <h1>Orden de trabajo</h1>
   <p id="proy" style="margin:0 0 4px;font-weight:600;color:#fff;opacity:.85;font-size:14px"></p>
-  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13.3</small></p>
+  <p>Llena la OT, firma y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico. <small style="opacity:.75">· v1.13.4</small></p>
 </header>
 <nav class="tabs" role="tablist"><button type="button" role="tab" id="tOt" aria-selected="true">📝 OT</button><button type="button" role="tab" id="tBl" aria-selected="false">🛠️ Backlog<span id="blDot" hidden></span></button><button type="button" role="tab" id="tFi" aria-selected="false" hidden>✍️ Firmas<span id="fiDot" hidden></span></button><button type="button" role="tab" id="tKpi" aria-selected="false">📊 KPIs</button></nav>
 <main>
@@ -214,7 +214,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <section id="vBl"><div class="card" style="margin:12px max(4vw,12px)"><h2 style="margin-top:0">Backlog pendiente</h2><p class="hint">Trabajos pendientes registrados por los mecánicos, ordenados por prioridad. Toca <b>Atender</b> para crear su OT con los datos ya llenos; al generarla, el backlog se cierra solo.</p><div id="blPage"><p class="hint">Cargando…</p></div></div></section>
 <section id="vKpi"><iframe id="kf" title="KPIs de mantenimiento"></iframe></section>
 <div class="bar"><div class="in">
-  <div class="prog" id="prog"><i></i></div>
+  <div class="prog" id="pbar"><i></i></div>
   <span class="msg" id="msg">Los datos se guardan solos en este celular mientras llenas.</span>
   <button class="btn" id="share" type="button" hidden>Compartir</button><button class="btn" id="again" type="button" hidden>Descargar otra vez</button>
   <button class="btn pri" id="gen" type="button">Generar PDF</button>
@@ -515,7 +515,7 @@ function check(){
 $('gen').onclick=async()=>{
   if(busy||!check())return;
   if(!window.jspdf){msg('No cargó el generador de PDF. Revisa tu conexión y recarga la página.',true);return}
-  busy=true;upd();$('prog').style.display='block';const bar=$('prog').firstElementChild;
+  busy=true;upd();$('pbar').style.display='block';const bar=$('pbar').firstElementChild;
   if(CFG.otCorrelativo&&!$('ot').value.trim()&&BK!=='demo'&&SHEET_URL&&navigator.onLine){msg('Obteniendo N° de OT…');
     try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'numero',id:otId}),signal:ac.signal});clearTimeout(tm);const j=await r.json();if(j&&j.ok&&j.n){$('ot').value=String(j.n);saveDraft()}}catch(e){}}
   const name=fname();
@@ -549,7 +549,7 @@ $('gen').onclick=async()=>{
       msg(base+(ok?' · ✓ Guardado en Excel'+fmsg:(sendErr&&sendErr!=='sin señal'?' · ⚠ No se guardó en Excel: '+sendErr+'. Quedó pendiente ('+pend().length+'), avísale a Planeamiento.':' · Sin conexión: se guardará en Excel cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')')),!ok||!!bad);
     }
   }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
-  finally{busy=false;$('prog').style.display='none';bar.style.width='0';upd()}
+  finally{busy=false;$('pbar').style.display='none';bar.style.width='0';upd()}
 };
 function record(v,nf,name){
   const c=calc(),nt=c.nt;
